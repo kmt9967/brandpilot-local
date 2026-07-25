@@ -11,7 +11,9 @@ states, displays diffusion steps only when reported, retrieves protected output
 with the bearer header, shows measured metadata, and persists human review.
 
 These behaviors are covered by local tests. The real backend completed on
-Radeon Cloud loopback, but browser-to-cloud E2E remains pending a verified
-temporary tunnel.
+Radeon Cloud loopback. Session 2b verified the official tunnel, authenticated
+CORS, runtime connection diagnostics, project creation, and upload in Chrome.
+Real output rendering and review persistence remain pending a completed
+browser generation.
 
 Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`.

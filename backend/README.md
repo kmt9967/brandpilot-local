@@ -12,5 +12,7 @@ AMD HIP device, and never falls back to CPU or mock. See
 `docs/fastapi-rocm-integration.md` and `.env.radeon.example`.
 
 The real loopback API path completed one Radeon Cloud job in session 2.
-Browser-to-cloud transport was not verified because no approved temporary
-tunnel endpoint was available.
+Session 2b verified the official authenticated browser transport. A failed
+model-load retry exposed and fixed a worker bug: the reusable pipeline is now
+cached only after `load_model()` succeeds. Full browser generation was not
+completed during the bounded session.

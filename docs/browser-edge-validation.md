@@ -61,3 +61,16 @@ requires the UI to report the rejection; an accepted duplicate is a failure.
 
 Results belong in [radeon-session-2b-results.md](radeon-session-2b-results.md)
 after the instance is destroyed.
+
+## Session 2b observed result
+
+The fresh template, official installer, `rc-tunnel 0.3.0`, TLS,
+authentication, CORS, Chrome connection diagnostics, project creation, and
+rights-safe upload passed. Two jobs failed before diffusion: first because the
+fresh pod lacked Diffusers, then because the failed pipeline object had been
+cached. The worker recovery bug is fixed and covered by a regression test.
+
+The hard shutdown checkpoint was reached before a third attempt. Duplicate
+protection, 15-step progress, output rendering, review, and result refresh
+persistence remain open. The tunnel and backend were stopped and the only
+instance was destroyed.

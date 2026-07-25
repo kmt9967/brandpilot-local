@@ -13,6 +13,6 @@
 11. Export the final campaign output with disclosure.
 
 Mock remains the default application mode. A recording may describe the
-FastAPI-to-Radeon loopback result as experimentally verified, but must not
-claim the browser-to-cloud workflow passed until a verified tunnel run is
-completed.
+FastAPI-to-Radeon loopback result and the official browser transport as
+experimentally verified, but must not claim the browser generation passed.
+Session 2b did not produce a browser-rendered Radeon output.

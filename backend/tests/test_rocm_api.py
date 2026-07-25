@@ -359,6 +359,38 @@ def test_second_concurrent_job_rejected_and_pipeline_reused(
     service.shutdown()
 
 
+def test_failed_model_load_is_not_cached(tmp_path, payload, image_bytes):
+    project_store = ProjectStore(tmp_path / "storage")
+    from app.schemas.project import ProjectCreate
+
+    project = project_store.create(ProjectCreate(**payload))
+    assets = project_store.projects / project["project_id"] / "assets"
+    assets.mkdir(parents=True)
+    (assets / "asset.png").write_bytes(image_bytes)
+    project["asset"] = {"storage_name": "asset.png", "content_type": "image/png"}
+    project_store.save(project)
+    counters = {"loads": 0, "generations": 0}
+
+    class LoadOncePipeline(FakePipeline):
+        def load_model(self) -> None:
+            self.counters["loads"] += 1
+            if self.counters["loads"] == 1:
+                raise RuntimeError("synthetic model load failure")
+
+    service = RocmJobService(
+        project_store=project_store,
+        output_root=tmp_path / "outputs",
+        pipeline_factory=lambda output: LoadOncePipeline(output, counters=counters),
+        status_provider=positive_status,
+    )
+    first = service.submit(project, "Luxury", "Instagram Square", 1)
+    wait_for(service, first["job_id"], "failed")
+    second = service.submit(project_store.get(project["project_id"]), "Luxury", "Instagram Square", 2)
+    wait_for(service, second["job_id"], "completed")
+    assert counters == {"loads": 2, "generations": 1}
+    service.shutdown()
+
+
 def test_failed_state_has_safe_error_and_no_mock_fallback(
     tmp_path, payload, image_bytes
 ):

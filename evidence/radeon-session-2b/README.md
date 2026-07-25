@@ -1,9 +1,10 @@
 # Radeon Cloud session 2b evidence
 
-This directory is reserved for sanitised browser-edge evidence downloaded
-directly from the authenticated FastAPI service.
+This directory was prepared for sanitised browser-edge evidence downloaded
+directly from the authenticated FastAPI service. Session 2b did not complete a
+generation, so no job/result/image bundle was downloaded.
 
-Expected machine-readable files:
+Generation evidence not produced in this session:
 
 - `system-status.json`
 - `job-metadata.json`
@@ -13,19 +14,15 @@ Expected machine-readable files:
 - `hashes.json`
 - optional `evidence-bundle.zip`
 
-Expected sanitised screenshots, when the official tunnel is available:
+Retained sanitised screenshots:
 
-- fresh profile-only template with Persistent PVC
-- rc-tunnel version/status with the endpoint cropped
-- authorised Radeon system status
-- genuine job progress
-- completed generated output and measured metadata
-- persisted human-review state
+- fresh template title and profile-only visibility
+- persistent PVC setting
 - final no-active-instance confirmation
 
 Do not add access codes, tunnel URLs, emails, account or instance identifiers,
 internal hosts, browser state, raw logs, environment dumps, client assets,
 model caches, or weights.
 
-Until the run completes, this README is planning evidence only and makes no
-browser E2E claim.
+No generated output, result metadata, review state, or evidence ZIP is claimed
+for this session.
