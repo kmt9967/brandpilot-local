@@ -6,7 +6,19 @@ Use **Hugging Face Diffusers with `stabilityai/stable-diffusion-xl-base-1.0` and
 
 Use **`stable-diffusion-v1-5/stable-diffusion-v1-5` with Diffusers** as the limited-VRAM fallback. Its current Hugging Face repository is a mirror of the deprecated RunwayML repository, so provenance and license files must be captured and reviewed before any commercial deployment. It is acceptable for a time-boxed compatibility experiment, not yet approved for production.
 
-All sizes and VRAM figures below are planning estimates, not measurements from Radeon Cloud. Speed is intentionally qualitative until `scripts/benchmark_generation.py` is connected to real generation.
+Planning figures below remain estimates unless explicitly marked measured. The
+first Radeon Cloud run measured the selected SDXL path; other candidates remain
+unverified.
+
+## First measured result
+
+On 2026-07-25, SDXL base image-to-image succeeded on one Radeon `gfx1100` device
+with 48 GiB detected memory. Exact revision
+`462165984030d82259a11f4367a4eed129e94a7b` loaded directly in fp16 with no CPU
+offload or attention slicing. At 768 × 768 and 15 steps, cold load took 132.295
+seconds, generation took 222.111 seconds, peak allocated memory was 13.41 GiB,
+and peak reserved memory was 14.31 GiB. This validates compatibility, not
+product preservation or production quality.
 
 ## Comparison
 
