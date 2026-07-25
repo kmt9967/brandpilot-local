@@ -1,5 +1,7 @@
 # BrandPilot Local
 
+![BrandPilot Local premium creative workspace](evidence/frontend-premium-redesign/screenshots/home-desktop.png)
+
 > A private multimodal campaign creation studio powered by AMD Radeon GPUs and ROCm.
 
 BrandPilot Local is a production-minded foundation for the **AMD AI DevMaster Hackathon, Track 1 — Development of Multimodal Content Creation Tools**. It turns one product asset and a campaign brief into multiple reviewable, platform-ready creative concepts. The web application still runs in explicit mock mode, while a separate controlled Radeon Cloud smoke test has now verified real local image-to-image inference.
