@@ -28,5 +28,11 @@ data. The experimental worker is disabled unless configured, lazy-loads the
 exact validated model, refuses CPU/mock fallback, and records measured metadata.
 Temporary tunnel use is demo-only and bearer-authenticated.
 
+Session 2 verified the authenticated FastAPI worker through the real Radeon
+pipeline on loopback. It did not verify the browser-to-cloud edge because the
+cloud image lacked a working approved tunnel mechanism.
+
 See [fastapi-rocm-integration.md](fastapi-rocm-integration.md) for the job API,
 worker, browser runtime connection, and security boundaries.
+See [radeon-session-2-results.md](radeon-session-2-results.md) for the observed
+validation boundary.

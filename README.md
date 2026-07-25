@@ -12,14 +12,17 @@ BrandPilot Local is a production-minded foundation for the **AMD AI DevMaster Ha
 | AMD Radeon Cloud smoke test | Verified |
 | ROCm/PyTorch device detection | Verified |
 | Real visual generation | Verified in a controlled Radeon Cloud smoke test |
-| Web application real-inference integration | Not yet completed |
+| Web application real-inference integration | Implemented; real loopback cloud path verified |
+| Browser-to-cloud real-inference E2E | Blocked by temporary tunnel availability |
 | IP-Adapter product preservation | Not yet validated |
 
-The verified run used one AMD Radeon `gfx1100` GPU, PyTorch/HIP, and SDXL
-image-to-image at 768 × 768. See
+The verified runs used AMD Radeon GPUs, PyTorch/HIP, and SDXL image-to-image
+at 768 × 768. The application-integrated run completed through authenticated
+FastAPI on cloud loopback; browser-to-cloud transport remains open. See
 [docs/radeon-session-1-results.md](docs/radeon-session-1-results.md) and the
-sanitized [evidence](evidence/radeon-session-1/). This is not a production
-readiness or commercial-license-clearance claim.
+session 2 [results](docs/radeon-session-2-results.md) and sanitized
+[evidence](evidence/radeon-session-2/). This is not a production readiness or
+commercial-license-clearance claim.
 
 ## Why it exists
 
@@ -37,13 +40,16 @@ Target users include independent brands, in-house marketing teams, creative stud
 - Approve, reject, needs-changes, copy editing, and mock regeneration
 - Live backend health and honest system status
 - Accessible controls, loading, error, empty, and confirmation states
-- Future inference contracts and safe device inspection
+- Experimental authenticated FastAPI-to-ROCm worker with explicit browser opt-in
 
 Planned features include local open-source visual models, Radeon/ROCm validation, preprocessing, output export, repeatable performance evidence, and optional short promotional animation.
 
 ## Architecture
 
-The Next.js frontend calls a FastAPI service. The service validates assets, persists project state locally, and invokes a swappable inference interface. The current implementation uses `MockCampaignPipeline`; a future ROCm-backed implementation will honor the same contract. Human review remains a required step before export. See [docs/architecture.md](docs/architecture.md).
+The Next.js frontend calls a FastAPI service. Mock mode remains the default.
+An explicit experimental mode connects at runtime to an authenticated Radeon
+worker, persists project state, and executes a single serialized ROCm job.
+Human review remains required before export. See [docs/architecture.md](docs/architecture.md).
 
 ```
 frontend/   Next.js App Router UI
@@ -97,9 +103,9 @@ Accepted uploads: PNG, JPEG, and WebP, up to 10 MB by default. Original filename
 
 ## AMD, ROCm, and responsible use
 
-The validated standalone pipeline uses PyTorch with ROCm to expose Radeon
-devices through its `torch.cuda` API. One SDXL image-to-image run completed on
-Radeon Cloud with measured timing and memory. Application integration, product
+The validated pipeline uses PyTorch with ROCm to expose Radeon devices through
+its `torch.cuda` API. Standalone and authenticated FastAPI SDXL image-to-image
+runs completed on Radeon Cloud. Browser-to-cloud transport, product
 preservation, output quality thresholds, repeatability, and optimization remain
 open work.
 

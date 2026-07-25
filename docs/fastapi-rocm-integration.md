@@ -1,5 +1,11 @@
 # Experimental FastAPI-to-ROCm integration
 
+The real authenticated loopback API path completed one Radeon Cloud job on
+2026-07-25. Browser-to-cloud validation remains open because the cloud image
+did not provide `rc-tunnel` and the platform-documented fallback could not
+establish a verified endpoint. See
+[radeon-session-2-results.md](radeon-session-2-results.md).
+
 BrandPilot Local keeps mock mode as the default. Real generation exists under
 the explicit `/experimental/rocm` namespace and is unavailable unless
 `ENABLE_EXPERIMENTAL_ROCM=true` is set before backend startup.

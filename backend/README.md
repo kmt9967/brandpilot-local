@@ -10,3 +10,7 @@ experimental namespace is enabled only with `ENABLE_EXPERIMENTAL_ROCM=true`.
 It accepts one active job, lazy-loads the exact validated SDXL revision on an
 AMD HIP device, and never falls back to CPU or mock. See
 `docs/fastapi-rocm-integration.md` and `.env.radeon.example`.
+
+The real loopback API path completed one Radeon Cloud job in session 2.
+Browser-to-cloud transport was not verified because no approved temporary
+tunnel endpoint was available.

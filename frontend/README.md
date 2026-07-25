@@ -10,4 +10,8 @@ can submit one selected style and format. The results view polls genuine job
 states, displays diffusion steps only when reported, retrieves protected output
 with the bearer header, shows measured metadata, and persists human review.
 
+These behaviors are covered by local tests. The real backend completed on
+Radeon Cloud loopback, but browser-to-cloud E2E remains pending a verified
+temporary tunnel.
+
 Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`.

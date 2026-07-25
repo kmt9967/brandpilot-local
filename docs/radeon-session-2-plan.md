@@ -1,5 +1,11 @@
 # Radeon Cloud session 2 plan
 
+> Completed on 2026-07-25 with a partial acceptance result. The authenticated
+> FastAPI-to-ROCm job, output persistence, and API review round-trip passed.
+> Browser-to-cloud acceptance was blocked by the missing `rc-tunnel` command
+> and an unavailable verified fallback endpoint. See
+> [radeon-session-2-results.md](radeon-session-2-results.md).
+
 ## Objective
 
 Validate one complete rights-safe browser → authenticated FastAPI → single GPU
