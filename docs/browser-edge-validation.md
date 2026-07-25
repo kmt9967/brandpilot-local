@@ -1,0 +1,63 @@
+# Browser edge validation
+
+## Preserved boundaries
+
+- Mock remains the default.
+- Experimental ROCm remains opt-in and disabled unless configured.
+- Demo routes require bearer authentication.
+- FastAPI binds to loopback.
+- One GPU job runs at a time.
+- Model loading is lazy and the pipeline may be reused.
+- CPU and mock fallback are refused.
+- The exact SDXL model and revision remain fixed.
+- Runtime endpoint and token values remain only in `sessionStorage`.
+- The access code stays masked and clears on disconnect.
+- Normal local startup does not require Torch, Diffusers, ROCm, or a GPU.
+
+## Connection diagnostics
+
+The runtime panel records safe stages for backend reachability, authentication,
+Radeon, ROCm, model/revision verification, and readiness. HTTP authentication,
+disabled-mode, GPU, and model failures are classified directly. A browser
+transport failure is checked with a no-CORS reachability probe: a reachable
+opaque response indicates CORS, an offline browser indicates network
+unavailability, and a remaining HTTPS failure is described as a
+TLS/certificate or secure-transport failure. No access code, URL, stack trace,
+internal path, or tunnel configuration is included in the message.
+
+Authenticated CORS is allowlist-only. The backend permits configured local
+origins and the `Authorization`, `Content-Type`, and `Accept` headers with
+`GET`, `POST`, `PATCH`, and `OPTIONS`. Wildcard origins are refused in
+authenticated demo mode.
+
+## Refresh and polling
+
+The results route reloads the project and current job identifiers from the
+current tab session. It polls only while the job is non-terminal. Clearing the
+runtime connection dispatches an in-tab event that stops polling immediately.
+Refreshing may reuse the current tab's runtime connection but never places the
+token into a visible input.
+
+Protected assets and outputs use authenticated fetch. The browser creates an
+object URL only for the returned blob and revokes it during cleanup.
+
+During an active job, a validation control submits the same project once more.
+The expected response is HTTP 409 from the single-job worker. Acceptance
+requires the UI to report the rejection; an accepted duplicate is a failure.
+
+## Browser QA checklist
+
+- Desktop and mobile layout remain readable.
+- Console contains no token, internal URL, stack trace, or unhandled exception.
+- Preflight permits the local origin and rejects an unknown origin.
+- Connection stages reach **Ready for generation**.
+- Project creation and upload succeed once.
+- Genuine job stages and reported diffusion steps render.
+- Duplicate validation reports HTTP 409 behavior.
+- Protected output and measured metadata render.
+- Review becomes approved, rejected, or needs changes.
+- Refresh reloads the same persisted result and review state.
+- Disconnect clears runtime values, stops polling, and returns status to mock.
+
+Results belong in [radeon-session-2b-results.md](radeon-session-2b-results.md)
+after the instance is destroyed.

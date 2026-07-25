@@ -6,6 +6,7 @@ import type {CampaignResult,SystemInfo} from "@/lib/types";
 import {api} from "@/lib/api";
 import {
   clearRuntimeConnection,
+  type ConnectionDiagnosticStage,
   loadRuntimeConnection,
   remoteApi,
   saveRuntimeConnection,
@@ -54,21 +55,21 @@ export function RadeonConnectionPanel({onStatus}:{onStatus:(status:SystemInfo|nu
   const [status,setStatus]=useState<SystemInfo|null>(null);
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
+  const [stages,setStages]=useState<ConnectionDiagnosticStage[]>([]);
   const connected=!!status?.gpu_connected&&!!status?.rocm_available;
   useEffect(()=>{
     const existing=loadRuntimeConnection();
     if(!existing)return;
     Promise.resolve().then(()=>setUrl(existing.baseUrl));
-    remoteApi.status().then(next=>{
-      if(next.gpu_connected&&next.rocm_available){setStatus(next);onStatus(next)}
-      else{clearRuntimeConnection();setStatus(null);onStatus(null)}
-    }).catch(()=>{clearRuntimeConnection();setStatus(null);onStatus(null)});
+    testRuntimeConnection(existing.baseUrl,existing.token,setStages).then(checked=>{
+      setStatus(checked.status);onStatus(checked.status);
+    }).catch(()=>{clearRuntimeConnection();setStatus(null);setStages([]);onStatus(null)});
   },[onStatus]);
   const connect=async()=>{
     try{
       setBusy(true);setError("");
       if(code.length<32)throw new Error("Enter the temporary demo access code.");
-      const checked=await testRuntimeConnection(url,code);
+      const checked=await testRuntimeConnection(url,code,setStages);
       saveRuntimeConnection(checked.connection);
       setCode("");
       setUrl(checked.connection.baseUrl);
@@ -76,11 +77,12 @@ export function RadeonConnectionPanel({onStatus}:{onStatus:(status:SystemInfo|nu
       onStatus(checked.status);
     }catch(err){
       clearRuntimeConnection();setStatus(null);onStatus(null);
-      setError(err instanceof Error?err.message:"Connection failed.");
+      setStages([]);
+      setError(err instanceof Error?err.message:"Unknown backend error.");
     }finally{setBusy(false)}
   };
-  const disconnect=()=>{clearRuntimeConnection();setCode("");setUrl("");setStatus(null);setError("");onStatus(null)};
-  return <section className="card"><p className="eyebrow">Experimental</p><h3>Radeon runtime connection</h3><p className="muted">Demo-only connection. The backend address and access code stay in this browser tab&apos;s session storage and clear when you disconnect.</p><div className="field"><label htmlFor="radeon-url">Temporary backend URL</label><input id="radeon-url" type="url" autoComplete="off" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://temporary-backend.example"/></div><div className="field" style={{marginTop:".8rem"}}><label htmlFor="radeon-code">Temporary demo access code</label><input id="radeon-code" type="password" autoComplete="off" value={code} onChange={e=>setCode(e.target.value)} placeholder="Access code"/></div>{error&&<ErrorAlert message={error}/>}<div className="actions"><button className="btn btn-primary" type="button" onClick={connect} disabled={busy||!url||!code}>{busy?"Testing…":"Connect"}</button><button className="btn" type="button" onClick={disconnect}>Disconnect</button><button className="btn btn-ghost" type="button" onClick={disconnect}>Clear session</button></div><StatusBadge tone={connected?"good":"wait"}>{connected?"Radeon backend verified":"Disconnected"}</StatusBadge>{connected&&<p className="muted">{status?.device} · {status?.model_id}<br/><span className="breakable">{status?.model_revision}</span></p>}<p className="disclosure">Experimental path. No CPU or mock fallback. Long-running generation may take several minutes.</p></section>;
+  const disconnect=()=>{clearRuntimeConnection();setCode("");setUrl("");setStatus(null);setStages([]);setError("");onStatus(null)};
+  return <section className="card"><p className="eyebrow">Experimental</p><h3>Radeon runtime connection</h3><p className="muted">Demo-only connection. The backend address and access code stay in this browser tab&apos;s session storage and clear when you disconnect.</p><div className="field"><label htmlFor="radeon-url">Temporary backend URL</label><input id="radeon-url" type="url" autoComplete="off" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://temporary-backend.example"/></div><div className="field" style={{marginTop:".8rem"}}><label htmlFor="radeon-code">Temporary demo access code</label><input id="radeon-code" type="password" autoComplete="off" value={code} onChange={e=>setCode(e.target.value)} placeholder="Access code"/></div>{error&&<ErrorAlert message={error}/>}<div className="actions"><button className="btn btn-primary" type="button" onClick={connect} disabled={busy||!url||!code}>{busy?"Testing…":"Connect"}</button><button className="btn" type="button" onClick={disconnect}>Disconnect</button><button className="btn btn-ghost" type="button" onClick={disconnect}>Clear session</button></div><StatusBadge tone={connected?"good":"wait"}>{connected?"Radeon backend verified":"Disconnected"}</StatusBadge>{stages.length>0&&<ol className="connection-stages" aria-label="Connection diagnostics">{stages.map(stage=><li key={stage}>{stage}</li>)}</ol>}{connected&&<p className="muted">{status?.device} · {status?.model_id}<br/><span className="breakable">{status?.model_revision}</span></p>}<p className="disclosure">Experimental path. No CPU or mock fallback. Long-running generation may take several minutes.</p></section>;
 }
 
 export function HumanReviewPanel(){return <section className="card"><h3>Human review</h3><p className="muted">Every result requires a person to approve, reject, or request changes. Approval does not remove the generation disclosure.</p><StatusBadge>Decision pending</StatusBadge></section>}

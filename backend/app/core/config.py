@@ -36,3 +36,10 @@ def validate_experimental_configuration() -> None:
         raise RuntimeError("EXPERIMENTAL_MAX_ACTIVE_JOBS must remain 1.")
     if demo_auth_enabled() and len(os.getenv("DEMO_AUTH_TOKEN", "")) < 32:
         raise RuntimeError("Demo authentication requires an ephemeral token of at least 32 bytes.")
+    configured_origins = [
+        item.strip()
+        for item in os.getenv("BACKEND_CORS_ORIGINS", "http://localhost:3000").split(",")
+        if item.strip()
+    ]
+    if demo_auth_enabled() and "*" in configured_origins:
+        raise RuntimeError("Authenticated demo mode requires explicit CORS origins.")

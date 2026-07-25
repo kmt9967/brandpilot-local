@@ -31,7 +31,13 @@ app = FastAPI(
     openapi_url=None if demo_auth_enabled() else "/openapi.json",
     lifespan=lifespan,
 )
-app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "OPTIONS"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
+)
 STORAGE_ROOT.mkdir(parents=True, exist_ok=True)
 app.include_router(router)
 app.include_router(rocm_router)
