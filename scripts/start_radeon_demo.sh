@@ -28,8 +28,8 @@ PY
 printf '%s' "$PORT" | grep -Eq '^[0-9]+$' || fail "selected port is invalid"
 [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || fail "selected port is invalid"
 
-if ! "$SCRIPT_DIR/bootstrap_radeon_runtime.sh" --check-only >/dev/null; then
-  "$SCRIPT_DIR/bootstrap_radeon_runtime.sh" --install >/dev/null ||
+if ! bash "$SCRIPT_DIR/bootstrap_radeon_runtime.sh" --check-only >/dev/null; then
+  bash "$SCRIPT_DIR/bootstrap_radeon_runtime.sh" --install >/dev/null ||
     fail "runtime bootstrap failed"
 fi
 
@@ -58,13 +58,15 @@ if command -v ss >/dev/null 2>&1 &&
 fi
 
 cd -- "$REPOSITORY_ROOT/backend"
+: >"$LOG_FILE"
+chmod 600 "$LOG_FILE"
 nohup "$PYTHON" -m uvicorn app.main:app \
   --host 127.0.0.1 \
   --port "$PORT" \
   >"$LOG_FILE" 2>&1 &
 backend_pid=$!
 printf '%s\n' "$backend_pid" >"$PID_FILE"
-chmod 600 "$PID_FILE" "$LOG_FILE"
+chmod 600 "$PID_FILE"
 
 healthy=false
 for _ in $(seq 1 30); do

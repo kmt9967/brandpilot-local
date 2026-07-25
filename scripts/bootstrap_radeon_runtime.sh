@@ -57,6 +57,7 @@ safetensors|safetensors|0.7.0
 fastapi|fastapi|0.116.1
 uvicorn|uvicorn|0.35.0
 pydantic|pydantic|2.11.7
+pydantic-core|pydantic_core|2.33.2
 python-multipart|multipart|0.0.20
 Pillow|PIL|11.3.0
 opencv-python-headless|cv2|4.12.0.88
@@ -129,6 +130,7 @@ packages = [
     ("safetensors", "safetensors", "0.7.0"),
     ("fastapi", "fastapi", "0.116.1"),
     ("uvicorn", "uvicorn", "0.35.0"),
+    ("pydantic-core", "pydantic_core", "2.33.2"),
     ("Pillow", "PIL", "11.3.0"),
 ]
 versions = {}

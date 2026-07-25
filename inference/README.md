@@ -11,7 +11,9 @@ instantiates this pipeline only through the disabled-by-default experimental
 worker. One authenticated loopback API job completed on Radeon Cloud. Session
 2b verified the official browser transport but did not complete generation; a
 fresh pod had to restore the previously measured ephemeral Diffusers stack.
-PyTorch was not replaced.
+Session 2c restored the exact pinned non-Torch stack and verified the cached
+model revision and AMD device without replacing PyTorch. No model load or
+generation ran because the official tunnel hostname did not resolve publicly.
 
 `rocm_pipeline.py` is the explicit real-mode shell. It requires ROCm PyTorch,
 Diffusers, a configured model, and a successful `load_model()` call. Missing

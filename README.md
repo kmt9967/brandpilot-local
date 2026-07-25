@@ -13,17 +13,22 @@ BrandPilot Local is a production-minded foundation for the **AMD AI DevMaster Ha
 | ROCm/PyTorch device detection | Verified |
 | Real visual generation | Verified in a controlled Radeon Cloud smoke test |
 | Web application real-inference integration | Implemented; real loopback cloud path verified |
-| Browser-to-cloud real-inference E2E | Official transport verified; generation incomplete |
+| Browser-to-cloud real-inference E2E | Incomplete; Session 2c blocked by official tunnel DNS |
 | IP-Adapter product preservation | Not yet validated |
 
 The verified runs used AMD Radeon GPUs, PyTorch/HIP, and SDXL image-to-image
 at 768 × 768. The application-integrated run completed through authenticated
 FastAPI on cloud loopback. Session 2b verified the official browser transport,
 TLS, authentication, CORS, project creation, and upload, but it did not
-complete a browser-rendered generation. See
+complete a browser-rendered generation. Session 2c successfully restored the
+exact non-Torch runtime, started the authenticated loopback API, and activated
+official `rc-tunnel 0.3.0`; the assigned public hostname did not resolve from
+Chrome or Windows, so authentication, CORS, and generation were not reachable
+through that session's public edge. See
 [docs/radeon-session-1-results.md](docs/radeon-session-1-results.md) and the
 session 2 [results](docs/radeon-session-2-results.md) and sanitized
-[evidence](evidence/radeon-session-2/). This is not a production readiness or
+[evidence](evidence/radeon-session-2/), plus the Session 2c
+[results](docs/radeon-session-2c-results.md). This is not a production readiness or
 commercial-license-clearance claim.
 
 ## Why it exists

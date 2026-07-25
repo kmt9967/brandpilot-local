@@ -74,3 +74,21 @@ The hard shutdown checkpoint was reached before a third attempt. Duplicate
 protection, 15-step progress, output rendering, review, and result refresh
 persistence remain open. The tunnel and backend were stopped and the only
 instance was destroyed.
+
+## Session 2c observed result
+
+The fresh-pod bootstrap passed after pinning the Pydantic native runtime
+dependency explicitly. PyTorch `2.9.1+gitff65f5b`, HIP/ROCm
+`7.2.53211-e1a6bc5663`, the AMD Radeon device, the exact cached SDXL revision,
+the authenticated loopback API, and official `rc-tunnel 0.3.0` were verified.
+The tunnel reported active, but its assigned public hostname returned a DNS
+name-resolution failure from both Chrome and the Windows HTTPS client. One
+controlled official-tunnel restart produced the same result.
+
+TLS verification was never disabled, and no fallback tunnel was used. Because
+the public edge could not be reached, public authentication and CORS, project
+creation, upload, generation, duplicate rejection, output rendering, review,
+refresh persistence, and direct job evidence retrieval were not attempted in
+Session 2c. The tunnel and loopback API were stopped, port 8000 was closed, the
+single instance was destroyed, and the profile confirmed no active instance.
+See [radeon-session-2c-results.md](radeon-session-2c-results.md).

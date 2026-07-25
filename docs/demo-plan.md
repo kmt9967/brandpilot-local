@@ -16,3 +16,6 @@ Mock remains the default application mode. A recording may describe the
 FastAPI-to-Radeon loopback result and the official browser transport as
 experimentally verified, but must not claim the browser generation passed.
 Session 2b did not produce a browser-rendered Radeon output.
+Session 2c restored the exact fresh-pod runtime and started the official tunnel,
+but the assigned hostname did not resolve from Chrome or Windows. It likewise
+did not produce a generation and must not be presented as browser E2E success.
