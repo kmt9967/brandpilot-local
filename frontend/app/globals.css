@@ -287,7 +287,7 @@ fieldset{min-width:0}
 @media(max-width:860px){
   .container{width:min(100% - 32px,1200px)}
   .nav>.navlinks,.nav-cta{display:none}.menu-trigger{display:grid;margin-left:auto}
-  .mobile-menu{display:block;position:fixed;inset:76px 0 0;overflow:hidden;visibility:hidden;pointer-events:none}.mobile-menu.is-open{visibility:visible;pointer-events:auto}
+  .mobile-menu{display:block;position:absolute;top:100%;right:0;left:0;height:calc(100dvh - 76px);overflow:hidden;visibility:hidden;pointer-events:none}.mobile-menu.is-open{visibility:visible;pointer-events:auto}
   .mobile-backdrop{position:absolute;inset:0;border:0;background:#000b;opacity:0;transition:opacity .25s}.is-open .mobile-backdrop{opacity:1}
   .mobile-drawer{position:absolute;right:0;top:0;width:min(88vw,390px);height:100%;overflow-y:auto;background:#111114;border-left:1px solid var(--line);padding:1rem;transform:translateX(100%);transition:transform .3s var(--ease)}.is-open .mobile-drawer{transform:none}
   .mobile-drawer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em}
@@ -303,7 +303,7 @@ fieldset{min-width:0}
 }
 @media(max-width:650px){
   body{font-size:14px}.container{width:min(100% - 24px,1200px)}
-  .nav{height:68px}.mobile-menu{inset:68px 0 0}
+  .nav{height:68px}.mobile-menu{height:calc(100dvh - 68px)}
   .hero{padding:4rem 0}.hero h1{font-size:clamp(3rem,14vw,4.4rem)}.hero-kicker{align-items:flex-start;flex-direction:column}.hero-proof{display:grid}
   .hero-console{min-height:400px}.console-canvas{min-height:290px}.floating-card{padding:.5rem}.floating-card-two{right:2%}.canvas-product{inset:23% 30%}.console-footer span:last-child{display:none}
   .section-intro{grid-template-columns:1fr;gap:1rem}.workflow-section,.feature-section{padding:5rem 0}.workflow-grid,.feature-grid{grid-template-columns:1fr}.feature-card:last-child{grid-column:auto}.workflow-card{min-height:210px}.feature-card{min-height:280px}.status-ribbon{align-items:flex-start;flex-direction:column}
