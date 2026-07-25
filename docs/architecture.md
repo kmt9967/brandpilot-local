@@ -29,10 +29,14 @@ exact validated model, refuses CPU/mock fallback, and records measured metadata.
 Temporary tunnel use is demo-only and bearer-authenticated.
 
 Session 2 verified the authenticated FastAPI worker through the real Radeon
-pipeline on loopback. It did not verify the browser-to-cloud edge because the
-cloud image lacked a working approved tunnel mechanism.
+pipeline on loopback. Session 2b verified the official `rc-tunnel` browser
+edge, TLS, authenticated CORS, and Chrome connection diagnostics. Its browser
+generation did not complete; a failed-load pipeline recovery bug was found and
+fixed.
 
 See [fastapi-rocm-integration.md](fastapi-rocm-integration.md) for the job API,
 worker, browser runtime connection, and security boundaries.
 See [radeon-session-2-results.md](radeon-session-2-results.md) for the observed
-validation boundary.
+loopback validation boundary and
+[radeon-session-2b-results.md](radeon-session-2b-results.md) for the browser
+edge result.

@@ -8,8 +8,10 @@ SDXL base image-to-image has been selected and verified in one controlled
 Radeon Cloud run. The tested revision and settings are encoded in
 `rocm_pipeline.py`; weights are not part of this repository. The web application
 instantiates this pipeline only through the disabled-by-default experimental
-worker. One authenticated loopback API job completed on Radeon Cloud; full
-browser transport remains unverified.
+worker. One authenticated loopback API job completed on Radeon Cloud. Session
+2b verified the official browser transport but did not complete generation; a
+fresh pod had to restore the previously measured ephemeral Diffusers stack.
+PyTorch was not replaced.
 
 `rocm_pipeline.py` is the explicit real-mode shell. It requires ROCm PyTorch,
 Diffusers, a configured model, and a successful `load_model()` call. Missing

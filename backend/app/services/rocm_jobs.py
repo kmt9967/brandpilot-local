@@ -236,10 +236,11 @@ class RocmJobService:
             model_load_seconds = 0.0
             with self._pipeline_lock:
                 if self._pipeline is None:
-                    self._pipeline = self.pipeline_factory(project_output)
+                    pipeline = self.pipeline_factory(project_output)
                     load_started = time.perf_counter()
-                    self._pipeline.load_model()
+                    pipeline.load_model()
                     model_load_seconds = time.perf_counter() - load_started
+                    self._pipeline = pipeline
                 status = self.status_provider()
                 if not status.get("gpu_connected") or not status.get("rocm_available"):
                     raise RuntimeError("AMD Radeon HIP verification failed; CPU execution refused.")

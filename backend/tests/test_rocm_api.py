@@ -156,6 +156,16 @@ def test_demo_auth_missing_invalid_and_valid(experimental):
     assert response.json()["gpu_connected"] is True
 
 
+def test_authenticated_demo_refuses_wildcard_cors(monkeypatch):
+    from app.core.config import validate_experimental_configuration
+
+    monkeypatch.setenv("DEMO_AUTH_ENABLED", "true")
+    monkeypatch.setenv("DEMO_AUTH_TOKEN", "a" * 64)
+    monkeypatch.setenv("BACKEND_CORS_ORIGINS", "*")
+    with pytest.raises(RuntimeError, match="explicit CORS origins"):
+        validate_experimental_configuration()
+
+
 def test_invalid_project_and_missing_asset(experimental, payload):
     client, _, context = experimental
     headers = context["headers"]
@@ -229,6 +239,25 @@ def test_job_completes_returns_output_and_metadata(experimental):
     assert output.headers["content-type"] == "image/png"
     persisted = client.get(f"/projects/{project_id}", headers=context["headers"]).json()
     assert persisted["results"][0]["result_id"] == result["result_id"]
+
+
+def test_protected_output_supports_authenticated_browser_fetch(experimental):
+    client, service, context = experimental
+    project_id = context["project"]["project_id"]
+    submitted = client.post(
+        f"/experimental/rocm/projects/{project_id}/generate",
+        json={"creative_style": "Luxury", "output_format": "Instagram Square"},
+        headers=context["headers"],
+    )
+    job_id = submitted.json()["job_id"]
+    wait_for(service, job_id, "completed")
+    response = client.get(
+        f"/experimental/rocm/jobs/{job_id}/output",
+        headers={**context["headers"], "Origin": "http://localhost:3000"},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
 
 
 def test_queued_loading_and_generating_states(
@@ -327,6 +356,38 @@ def test_second_concurrent_job_rejected_and_pipeline_reused(
     second = service.submit(project_store.get(project["project_id"]), "Lifestyle", "Instagram Square", 2)
     wait_for(service, second["job_id"], "completed")
     assert counters == {"loads": 1, "generations": 2}
+    service.shutdown()
+
+
+def test_failed_model_load_is_not_cached(tmp_path, payload, image_bytes):
+    project_store = ProjectStore(tmp_path / "storage")
+    from app.schemas.project import ProjectCreate
+
+    project = project_store.create(ProjectCreate(**payload))
+    assets = project_store.projects / project["project_id"] / "assets"
+    assets.mkdir(parents=True)
+    (assets / "asset.png").write_bytes(image_bytes)
+    project["asset"] = {"storage_name": "asset.png", "content_type": "image/png"}
+    project_store.save(project)
+    counters = {"loads": 0, "generations": 0}
+
+    class LoadOncePipeline(FakePipeline):
+        def load_model(self) -> None:
+            self.counters["loads"] += 1
+            if self.counters["loads"] == 1:
+                raise RuntimeError("synthetic model load failure")
+
+    service = RocmJobService(
+        project_store=project_store,
+        output_root=tmp_path / "outputs",
+        pipeline_factory=lambda output: LoadOncePipeline(output, counters=counters),
+        status_provider=positive_status,
+    )
+    first = service.submit(project, "Luxury", "Instagram Square", 1)
+    wait_for(service, first["job_id"], "failed")
+    second = service.submit(project_store.get(project["project_id"]), "Luxury", "Instagram Square", 2)
+    wait_for(service, second["job_id"], "completed")
+    assert counters == {"loads": 2, "generations": 1}
     service.shutdown()
 
 

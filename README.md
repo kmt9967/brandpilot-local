@@ -13,12 +13,14 @@ BrandPilot Local is a production-minded foundation for the **AMD AI DevMaster Ha
 | ROCm/PyTorch device detection | Verified |
 | Real visual generation | Verified in a controlled Radeon Cloud smoke test |
 | Web application real-inference integration | Implemented; real loopback cloud path verified |
-| Browser-to-cloud real-inference E2E | Blocked by temporary tunnel availability |
+| Browser-to-cloud real-inference E2E | Official transport verified; generation incomplete |
 | IP-Adapter product preservation | Not yet validated |
 
 The verified runs used AMD Radeon GPUs, PyTorch/HIP, and SDXL image-to-image
 at 768 × 768. The application-integrated run completed through authenticated
-FastAPI on cloud loopback; browser-to-cloud transport remains open. See
+FastAPI on cloud loopback. Session 2b verified the official browser transport,
+TLS, authentication, CORS, project creation, and upload, but it did not
+complete a browser-rendered generation. See
 [docs/radeon-session-1-results.md](docs/radeon-session-1-results.md) and the
 session 2 [results](docs/radeon-session-2-results.md) and sanitized
 [evidence](evidence/radeon-session-2/). This is not a production readiness or
@@ -105,9 +107,9 @@ Accepted uploads: PNG, JPEG, and WebP, up to 10 MB by default. Original filename
 
 The validated pipeline uses PyTorch with ROCm to expose Radeon devices through
 its `torch.cuda` API. Standalone and authenticated FastAPI SDXL image-to-image
-runs completed on Radeon Cloud. Browser-to-cloud transport, product
-preservation, output quality thresholds, repeatability, and optimization remain
-open work.
+runs completed on Radeon Cloud. Official browser transport is verified; full
+browser generation, product preservation, output quality thresholds,
+repeatability, and optimization remain open work.
 
 Generated media must stay disclosed, use rights-cleared source assets, avoid misleading product or safety claims, and pass human review. See [docs/responsible-ai.md](docs/responsible-ai.md) and [docs/data-handling.md](docs/data-handling.md).
 

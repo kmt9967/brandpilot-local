@@ -31,6 +31,40 @@ def test_oversized_upload(client, payload):
     response = client.post(f"/projects/{project['project_id']}/assets", files={"file":("large.png",b"x"*(10*1024*1024+1),"image/png")})
     assert response.status_code == 413
 
+
+def test_authenticated_cors_preflight_is_explicit(client):
+    response = client.options(
+        "/projects",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+    methods = response.headers["access-control-allow-methods"]
+    assert all(method in methods for method in ("GET", "POST", "PATCH", "OPTIONS"))
+    headers = response.headers["access-control-allow-headers"].lower()
+    assert "authorization" in headers
+    assert "content-type" in headers
+    assert response.headers["access-control-allow-origin"] != "*"
+
+
+def test_unknown_cors_origin_is_denied(client):
+    preflight = client.options(
+        "/projects",
+        headers={
+            "Origin": "https://unknown.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert preflight.status_code == 400
+    assert "access-control-allow-origin" not in preflight.headers
+    actual = client.get("/health", headers={"Origin": "https://unknown.example"})
+    assert "access-control-allow-origin" not in actual.headers
+
 def test_generation_review_edit_and_regenerate(client, payload, image_bytes):
     project = create_with_asset(client,payload,image_bytes)
     generated = client.post(f"/projects/{project['project_id']}/generate")
