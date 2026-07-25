@@ -56,7 +56,7 @@ details:
 > I have not disabled TLS verification, created platform keys, exposed
 > JupyterLab, or used an unapproved third-party tunnel.
 >
-> Project: BrandPilot Local  
+> Project: BrandPilot Local
 > Track: Track 1 — Multimodal AI
 
 Record only the official channel name and UTC timestamp. Do not keep a GPU
