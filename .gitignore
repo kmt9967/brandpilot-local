@@ -42,5 +42,11 @@ generated-assets/
 outputs/
 .cache/huggingface/
 evidence/radeon-session-1/cloud-download/
+support/private/
+support/raw/
+support/*.private.*
+support/*hostname*
+support/*tunnel-url*
+support/*token*
 AGENTS.md
 CLAUDE.md

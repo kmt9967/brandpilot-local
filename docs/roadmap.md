@@ -11,8 +11,9 @@
 5. **Browser E2E and evidence:** repeat the browser generation after official
    tunnel DNS is healthy. Session 2c passed fresh-pod bootstrap, authenticated
    loopback startup, and official tunnel activation, but the assigned hostname
-   did not resolve publicly. Browser rendering/persistence QA and repeatable
-   latency and memory evidence remain open.
+   did not resolve publicly. Another paid session is blocked pending an official
+   resolution or approved alternative. Browser rendering/persistence QA and
+   repeatable latency and memory evidence remain open.
 6. **Preservation and optimization:** validate IP-Adapter or mask/compositing
    approaches, quality, text/logo distortion, repeatability, and warm-run reuse.
 7. **Product readiness:** authentication, retention controls, export, accessibility audit, deployment documentation, and demo.

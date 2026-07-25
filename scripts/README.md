@@ -24,4 +24,14 @@ status behavior, and starts the official `rc-tunnel 0.3.0`.
 Uvicorn process. It removes temporary PID/log state and does not use broad
 process-killing commands.
 
+`diagnose_tunnel_dns.py` performs a bounded DNS, TCP, certificate-verified TLS,
+and unauthenticated HTTPS probe for an assigned official tunnel hostname. Its
+sanitized JSON removes the hostname and resolved addresses. Private JSON must be
+written outside the repository.
+
+`diagnose_tunnel_dns.ps1` provides a Windows-native companion using
+`Resolve-DnsName`, conditional `Test-NetConnection`, and optional `curl.exe`
+without `-k`. Its default private report is under the current Windows user's
+local application-data directory. Never commit a private report.
+
 Future repeatable setup, validation, model-compatibility, and evidence-capture helpers belong here. Scripts must never embed secrets or launch paid GPU resources automatically.
