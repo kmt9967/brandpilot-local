@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useId,useMemo,useRef,useState} from "react";
 import Image from "next/image";
 import type {CampaignResult,SystemInfo} from "@/lib/types";
 import {api} from "@/lib/api";
@@ -12,41 +12,121 @@ import {
   saveRuntimeConnection,
   testRuntimeConnection,
 } from "@/lib/experimental";
+import {Icon,type IconName} from "@/components/icons";
+import {Button,FormField,Surface,cx} from "@/components/primitives";
 
-export function StatusBadge({children,tone="wait"}:{children:React.ReactNode;tone?:"good"|"bad"|"wait"}){return <span className="status"><span className={tone==="good"?"dot good":tone==="bad"?"dot bad":"dot"}/>{children}</span>}
-export function SectionHeading({eyebrow,title,copy}:{eyebrow:string;title:string;copy?:string}){return <div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1>{copy&&<p className="lead">{copy}</p>}</div>}
-export function ErrorAlert({message}:{message:string}){return <div className="alert" role="alert">{message}</div>}
-export function LoadingState({label="Working…"}:{label?:string}){return <div className="loading" role="status"><span className="spinner"/>{label}</div>}
-export function EmptyState({children}:{children:React.ReactNode}){return <div className="card muted" style={{textAlign:"center",padding:"3rem"}}>{children}</div>}
-export function MockDisclosure({text="Mock output — Radeon inference not connected"}:{text?:string}){return <p className="disclosure">{text}</p>}
-export function UploadDropzone({file,onFile}:{file:File|null;onFile:(f:File|null)=>void}){const [drag,setDrag]=useState(false);const [error,setError]=useState("");const pick=(f?:File)=>{if(!f)return;if(!["image/png","image/jpeg","image/webp"].includes(f.type)){setError("Choose a PNG, JPEG, or WebP image.");return}if(f.size>10*1024*1024){setError("Image must be 10 MB or smaller.");return}setError("");onFile(f)};return <><div className={drag?"drop drag":"drop"} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);pick(e.dataTransfer.files[0])}}><strong>Drop your product image here</strong><p className="muted">PNG, JPEG, or WebP · max 10 MB</p><label className="btn">Select image<input hidden type="file" accept=".png,.jpg,.jpeg,.webp" onChange={e=>pick(e.target.files?.[0])}/></label></div>{error&&<ErrorAlert message={error}/>} {file&&<ImagePreview file={file} onClear={()=>onFile(null)}/>}</>}
-export function ImagePreview({file,onClear}:{file:File;onClear:()=>void}){const url=useMemo(()=>URL.createObjectURL(file),[file]);useEffect(()=>()=>URL.revokeObjectURL(url),[url]);return <div><Image className="preview" src={url} width={720} height={480} unoptimized alt={`Preview of ${file.name}`}/><button className="btn btn-ghost" type="button" onClick={onClear}>Remove image</button></div>}
-export function BrandColorPicker({colors,setColors}:{colors:string[];setColors:(c:string[])=>void}){return <div className="field full"><span className="legend">Brand colors</span><div className="actions" style={{marginTop:0}}>{colors.map((c,i)=><label key={i} className="choice">Color {i+1}<input aria-label={`Brand color ${i+1}`} type="color" value={c} onChange={e=>setColors(colors.map((v,n)=>n===i?e.target.value:v))}/></label>)}</div></div>}
-export function ChoiceGroup({legend,items,value,setValue,single=false}:{legend:string;items:string[];value:string[];setValue:(v:string[])=>void;single?:boolean}){return <fieldset className="field full"><legend className="legend">{legend}</legend><div className="choices">{items.map(item=><label className="choice" key={item}><input type={single?"radio":"checkbox"} name={single?legend:undefined} checked={value.includes(item)} onChange={()=>setValue(single?[item]:value.includes(item)?value.filter(v=>v!==item):[...value,item])}/>{item}</label>)}</div></fieldset>}
-export function CreativeStyleSelector({value,setValue,single=false}:{value:string[];setValue:(v:string[])=>void;single?:boolean}){return <ChoiceGroup legend="Creative styles" items={["Luxury","Minimal Studio","Lifestyle","Promotional Sale"]} value={value} setValue={setValue} single={single}/>}
-export function OutputFormatSelector({value,setValue,single=false}:{value:string[];setValue:(v:string[])=>void;single?:boolean}){return <ChoiceGroup legend="Output formats" items={["Instagram Square","Instagram Portrait","Story / Reel Cover","Landscape Advertisement"]} value={value} setValue={setValue} single={single}/>}
-export function WorkflowProgress({asset,generated}:{asset:boolean;generated:boolean}){const steps=[["Product details added",true],["Asset uploaded",asset],["Product analysis pending",generated],["Creative concepts pending",generated],["Visual generation pending",generated],["Human review pending",generated]];return <div className="progress">{steps.map(([label,done])=><div className={done?"step done":"step"} key={String(label)}><span className="check">{done?"✓":"·"}</span><span>{label}</span></div>)}</div>}
+type Tone="good"|"bad"|"wait"|"info"|"neutral";
+
+export function StatusBadge({children,tone="wait",className=""}:{children:React.ReactNode;tone?:Tone;className?:string}){
+  return <span className={cx("status-badge",`status-${tone}`,className)}><span className={cx("status-dot",`status-dot-${tone}`)} aria-hidden="true"/>{children}</span>;
+}
+
+export function SectionHeading({eyebrow,title,copy,className=""}:{eyebrow:string;title:string;copy?:string;className?:string}){
+  return <div className={cx("section-heading",className)}><p className="eyebrow">{eyebrow}</p><h1>{title}</h1>{copy&&<p className="lead">{copy}</p>}</div>;
+}
+
+export function ErrorAlert({message}:{message:string}){
+  return <div className="alert alert-error" role="alert"><span className="alert-icon" aria-hidden="true">!</span><div><strong>Something needs attention</strong><p>{message}</p></div></div>;
+}
+
+export function LoadingState({label="Working…"}:{label?:string}){
+  return <div className="loading-state" role="status"><span className="spinner" aria-hidden="true"/><span>{label}</span></div>;
+}
+
+export function EmptyState({title="Nothing here yet",children}:{title?:string;children:React.ReactNode}){
+  return <Surface className="empty-state"><span className="empty-state-icon"><Icon name="layers"/></span><h2>{title}</h2><p>{children}</p></Surface>;
+}
+
+export function MockDisclosure({text="Mock concept — no Radeon generation was performed."}:{text?:string}){
+  return <p className="disclosure disclosure-neutral"><Icon name="sparkles"/><span>{text}</span></p>;
+}
+
+export function UploadDropzone({file,onFile}:{file:File|null;onFile:(file:File|null)=>void}){
+  const inputId=useId();
+  const [drag,setDrag]=useState(false);
+  const [error,setError]=useState("");
+  const pick=(next?:File)=>{
+    if(!next)return;
+    if(!["image/png","image/jpeg","image/webp"].includes(next.type)){setError("Choose a PNG, JPEG, or WebP image.");return}
+    if(next.size>10*1024*1024){setError("Image must be 10 MB or smaller.");return}
+    setError("");
+    onFile(next);
+  };
+  return <div className="upload-module"><div className={cx("upload-zone",drag&&"is-dragging",file&&"has-file")} onDragOver={event=>{event.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={event=>{event.preventDefault();setDrag(false);pick(event.dataTransfer.files[0])}}><input className="file-input sr-only" id={inputId} type="file" accept=".png,.jpg,.jpeg,.webp" onChange={event=>pick(event.target.files?.[0])}/>{file?<ImagePreview file={file} inputId={inputId} onClear={()=>{setError("");onFile(null)}}/>:<><span className="upload-icon"><Icon name="upload"/></span><div><h3>Bring in your product asset</h3><p>Drag and drop a rights-cleared image, or choose a file from this device.</p></div><label className="button button-secondary upload-button" htmlFor={inputId}>Choose image <Icon name="image"/></label><div className="upload-meta"><span>PNG, JPEG, WebP</span><span>Maximum 10 MB</span><span>Decoded and validated</span></div></>}</div>{error&&<ErrorAlert message={error}/>}</div>;
+}
+
+export function ImagePreview({file,inputId,onClear}:{file:File;inputId:string;onClear:()=>void}){
+  const url=useMemo(()=>URL.createObjectURL(file),[file]);
+  useEffect(()=>()=>URL.revokeObjectURL(url),[url]);
+  return <div className="upload-preview"><div className="upload-preview-media"><Image src={url} width={720} height={480} unoptimized alt={`Preview of ${file.name}`}/><span>Ready</span></div><div className="upload-preview-copy"><p className="eyebrow">Product asset</p><h3>{file.name}</h3><p>{(file.size/1024/1024).toFixed(2)} MB · {file.type.replace("image/","").toUpperCase()}</p><div className="button-row"><label className="button button-secondary" htmlFor={inputId}>Replace <Icon name="refresh"/></label><Button type="button" variant="ghost" onClick={onClear}>Remove</Button></div></div></div>;
+}
+
+export function BrandColorPicker({colors,setColors}:{colors:string[];setColors:(colors:string[])=>void}){
+  return <div className="color-grid">{colors.map((color,index)=><label key={`${index}-${color}`} className="color-control"><span className="color-swatch" style={{"--swatch":color} as React.CSSProperties}><input aria-label={`Brand color ${index+1}`} type="color" value={color} onChange={event=>setColors(colors.map((value,position)=>position===index?event.target.value:value))}/></span><span><strong>Color {index+1}</strong><small>{color.toUpperCase()}</small></span></label>)}</div>;
+}
+
+type ChoiceItem={title:string;description:string;icon:IconName;hint?:string;frame?:string};
+
+function SelectableTile({item,legend,checked,single,onChange}:{item:ChoiceItem;legend:string;checked:boolean;single:boolean;onChange:()=>void}){
+  return <label className="selectable-tile"><input className="sr-only" type={single?"radio":"checkbox"} name={single?legend:undefined} checked={checked} onChange={onChange}/><span className="tile-icon"><Icon name={item.icon}/></span><span className="tile-copy"><strong>{item.title}</strong><small>{item.description}</small>{item.hint&&<em>{item.hint}</em>}</span>{item.frame&&<span className={cx("format-frame",item.frame)} aria-hidden="true"/>}<span className="tile-check" aria-hidden="true"><Icon name="check"/></span></label>;
+}
+
+export function ChoiceGroup({legend,description,items,value,setValue,single=false,className=""}:{legend:string;description?:string;items:ChoiceItem[];value:string[];setValue:(value:string[])=>void;single?:boolean;className?:string}){
+  return <fieldset className="choice-fieldset"><legend>{legend}</legend>{description&&<p>{description}</p>}<div className={cx("selection-grid",className)}>{items.map(item=><SelectableTile key={item.title} item={item} legend={legend} checked={value.includes(item.title)} single={single} onChange={()=>setValue(single?[item.title]:value.includes(item.title)?value.filter(current=>current!==item.title):[...value,item.title])}/>)}</div></fieldset>;
+}
+
+const styles:ChoiceItem[]=[
+  {title:"Luxury",description:"Editorial depth and crafted restraint.",icon:"sparkles"},
+  {title:"Minimal Studio",description:"Clean light, space, and product focus.",icon:"layers"},
+  {title:"Lifestyle",description:"Human context with an aspirational tone.",icon:"image"},
+  {title:"Promotional Sale",description:"Direct energy for time-sensitive offers.",icon:"palette"},
+];
+const formats:ChoiceItem[]=[
+  {title:"Instagram Square",description:"Balanced feed creative.",hint:"1:1 · 1080 × 1080",icon:"frame",frame:"frame-square"},
+  {title:"Instagram Portrait",description:"Tall feed presence.",hint:"4:5 · 1080 × 1350",icon:"frame",frame:"frame-portrait"},
+  {title:"Story / Reel Cover",description:"Full-screen mobile story.",hint:"9:16 · 1080 × 1920",icon:"frame",frame:"frame-story"},
+  {title:"Landscape Advertisement",description:"Wide campaign placement.",hint:"1.91:1 · 1200 × 628",icon:"frame",frame:"frame-landscape"},
+];
+
+export function CreativeStyleSelector({value,setValue,single=false}:{value:string[];setValue:(value:string[])=>void;single?:boolean}){
+  return <ChoiceGroup legend="Creative styles" description={single?"Choose the one direction for this experimental run.":"Select one or more directions for the mock concept set."} items={styles} value={value} setValue={setValue} single={single}/>;
+}
+
+export function OutputFormatSelector({value,setValue,single=false}:{value:string[];setValue:(value:string[])=>void;single?:boolean}){
+  return <ChoiceGroup legend="Output formats" description={single?"The experimental worker accepts one format.":"Choose where the campaign concept should be framed."} items={formats} value={value} setValue={setValue} single={single} className="format-grid"/>;
+}
+
+export function SegmentedModeControl({mode,onChange}:{mode:"mock"|"rocm";onChange:(mode:"mock"|"rocm")=>void}){
+  const options=[
+    {value:"mock" as const,title:"Mock workspace",description:"Available now · four honest concepts",icon:"sparkles" as IconName},
+    {value:"rocm" as const,title:"Experimental Radeon",description:"Temporary authenticated runtime required",icon:"cpu" as IconName},
+  ];
+  return <fieldset className="mode-control"><legend>Inference mode</legend><div>{options.map(option=><label key={option.value} className={cx("mode-option",option.value==="rocm"&&"mode-experimental")}><input className="sr-only" type="radio" name="mode" checked={mode===option.value} onChange={()=>onChange(option.value)}/><span className="mode-icon"><Icon name={option.icon}/></span><span><strong>{option.title}</strong><small>{option.description}</small></span><span className="mode-indicator"><Icon name="check"/></span></label>)}</div></fieldset>;
+}
+
+export function WorkflowProgress({asset,generated}:{asset:boolean;generated:boolean}){
+  const steps=[
+    {label:"Campaign brief",detail:"Direction captured",done:true},
+    {label:"Product asset",detail:asset?"Validated and ready":"Awaiting upload",done:asset},
+    {label:"Concept creation",detail:generated?"Concepts prepared":"Runs after submission",done:generated},
+    {label:"Human review",detail:generated?"Decision required":"Follows creation",done:false},
+  ];
+  return <ol className="workflow-progress">{steps.map((step,index)=><li className={cx(step.done&&"is-complete")} key={step.label}><span className="progress-node">{step.done?<Icon name="check"/>:index+1}</span><div><strong>{step.label}</strong><small>{step.detail}</small></div></li>)}</ol>;
+}
 
 export function SystemStatusPanel({remoteInfo=null}:{remoteInfo?:SystemInfo|null}){
   const [online,setOnline]=useState(false);
   const [localInfo,setLocalInfo]=useState<SystemInfo|null>(null);
   useEffect(()=>{
+    let active=true;
     if(remoteInfo)return;
-    Promise.all([api.health(),api.system()]).then(([,next])=>{setOnline(true);setLocalInfo(next)}).catch(()=>{setOnline(false);setLocalInfo(null)});
+    Promise.all([api.health(),api.system()]).then(([,next])=>{if(active){setOnline(true);setLocalInfo(next)}}).catch(()=>{if(active){setOnline(false);setLocalInfo(null)}});
+    return()=>{active=false};
   },[remoteInfo]);
   const info=remoteInfo||localInfo;
   const backendOnline=remoteInfo?true:online;
-  const values=[
-    ["Frontend","Connected"],
-    ["Backend",backendOnline?"Connected":"Disconnected"],
-    ["AMD Radeon GPU",info?.gpu_connected?"Connected":"Not connected"],
-    ["ROCm",info?.rocm_available?"Available":"Not connected"],
-    ["Inference mode",info?.inference_mode==="rocm_experimental"?"ROCm Experimental":info?.inference_mode||"Mock"],
-    ["Device",info?.device||"Unavailable"],
-    ["Model",info?.model_id||"Unavailable"],
-    ["Revision",info?.model_revision||"Unavailable"],
-  ];
-  return <section className="card"><h3>System status</h3>{values.map(([key,value])=><div className="metrics" key={key}><span className="muted">{key}</span><strong className="metric-value">{value}</strong></div>)}<p className="muted">{info?.message||"AMD Radeon inference has not been connected yet."}</p></section>;
+  const radeonReady=!!info?.gpu_connected&&!!info?.rocm_available;
+  return <Surface className="dashboard-card status-panel"><header className="panel-header"><span className="panel-icon"><Icon name="cpu"/></span><div><p className="eyebrow">Environment</p><h2>System status</h2></div><StatusBadge tone={backendOnline?"good":"wait"}>{backendOnline?"Local API online":"API starting"}</StatusBadge></header><div className="status-stack"><div><span><i className="status-dot status-dot-good"/>Frontend</span><strong>Ready</strong></div><div><span><i className={cx("status-dot",backendOnline?"status-dot-good":"status-dot-warning")}/>Local FastAPI</span><strong>{backendOnline?"Connected":"Not connected"}</strong></div><div><span><i className={cx("status-dot",radeonReady?"status-dot-good":"status-dot-neutral")}/>Radeon runtime</span><strong>{radeonReady?"Verified":"Not connected"}</strong></div><div><span><i className={cx("status-dot",info?.rocm_available?"status-dot-good":"status-dot-neutral")}/>ROCm</span><strong>{info?.rocm_available?"Available":"Inactive in mock"}</strong></div></div><p className="panel-note">{radeonReady?"Authenticated experimental runtime is ready.":"Mock generation remains available through the local API. Experimental Radeon requires temporary approved connection details."}</p>{radeonReady&&<details className="advanced-details"><summary>Verified runtime details</summary><dl><div><dt>Device</dt><dd>{info?.device||"Unavailable"}</dd></div><div><dt>Model</dt><dd className="breakable">{info?.model_id||"Unavailable"}</dd></div><div><dt>Revision</dt><dd className="breakable">{info?.model_revision||"Unavailable"}</dd></div></dl></details>}</Surface>;
 }
 
 export function RadeonConnectionPanel({onStatus}:{onStatus:(status:SystemInfo|null)=>void}){
@@ -61,9 +141,7 @@ export function RadeonConnectionPanel({onStatus}:{onStatus:(status:SystemInfo|nu
     const existing=loadRuntimeConnection();
     if(!existing)return;
     Promise.resolve().then(()=>setUrl(existing.baseUrl));
-    testRuntimeConnection(existing.baseUrl,existing.token,setStages).then(checked=>{
-      setStatus(checked.status);onStatus(checked.status);
-    }).catch(()=>{clearRuntimeConnection();setStatus(null);setStages([]);onStatus(null)});
+    testRuntimeConnection(existing.baseUrl,existing.token,setStages).then(checked=>{setStatus(checked.status);onStatus(checked.status)}).catch(()=>{clearRuntimeConnection();setStatus(null);setStages([]);onStatus(null)});
   },[onStatus]);
   const connect=async()=>{
     try{
@@ -71,22 +149,25 @@ export function RadeonConnectionPanel({onStatus}:{onStatus:(status:SystemInfo|nu
       if(code.length<32)throw new Error("Enter the temporary demo access code.");
       const checked=await testRuntimeConnection(url,code,setStages);
       saveRuntimeConnection(checked.connection);
-      setCode("");
-      setUrl(checked.connection.baseUrl);
-      setStatus(checked.status);
-      onStatus(checked.status);
-    }catch(err){
-      clearRuntimeConnection();setStatus(null);onStatus(null);
-      setStages([]);
-      setError(err instanceof Error?err.message:"Unknown backend error.");
+      setCode("");setUrl(checked.connection.baseUrl);setStatus(checked.status);onStatus(checked.status);
+    }catch(next){
+      clearRuntimeConnection();setStatus(null);onStatus(null);setStages([]);
+      setError(next instanceof Error?next.message:"Unknown backend error.");
     }finally{setBusy(false)}
   };
   const disconnect=()=>{clearRuntimeConnection();setCode("");setUrl("");setStatus(null);setStages([]);setError("");onStatus(null)};
-  return <section className="card"><p className="eyebrow">Experimental</p><h3>Radeon runtime connection</h3><p className="muted">Demo-only connection. The backend address and access code stay in this browser tab&apos;s session storage and clear when you disconnect.</p><div className="field"><label htmlFor="radeon-url">Temporary backend URL</label><input id="radeon-url" type="url" autoComplete="off" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://temporary-backend.example"/></div><div className="field" style={{marginTop:".8rem"}}><label htmlFor="radeon-code">Temporary demo access code</label><input id="radeon-code" type="password" autoComplete="off" value={code} onChange={e=>setCode(e.target.value)} placeholder="Access code"/></div>{error&&<ErrorAlert message={error}/>}<div className="actions"><button className="btn btn-primary" type="button" onClick={connect} disabled={busy||!url||!code}>{busy?"Testing…":"Connect"}</button><button className="btn" type="button" onClick={disconnect}>Disconnect</button><button className="btn btn-ghost" type="button" onClick={disconnect}>Clear session</button></div><StatusBadge tone={connected?"good":"wait"}>{connected?"Radeon backend verified":"Disconnected"}</StatusBadge>{stages.length>0&&<ol className="connection-stages" aria-label="Connection diagnostics">{stages.map(stage=><li key={stage}>{stage}</li>)}</ol>}{connected&&<p className="muted">{status?.device} · {status?.model_id}<br/><span className="breakable">{status?.model_revision}</span></p>}<p className="disclosure">Experimental path. No CPU or mock fallback. Long-running generation may take several minutes.</p></section>;
+  return <Surface className="dashboard-card connection-panel"><header className="panel-header"><span className="panel-icon panel-icon-warning"><Icon name="cpu"/></span><div><p className="eyebrow">Opt-in runtime</p><h2>Radeon connection</h2></div><StatusBadge tone={connected?"good":"neutral"}>{connected?"Verified":"Disconnected"}</StatusBadge></header><p className="panel-note">Used only for an approved temporary worker. Connection details stay in this tab&apos;s session and clear on disconnect.</p><div className="connection-fields"><FormField htmlFor="radeon-url" label="Temporary HTTPS endpoint" hint="Leave empty unless an official runtime is active."><input id="radeon-url" name="brandpilot-approved-endpoint" type="url" inputMode="url" autoComplete="new-password" data-1p-ignore="true" data-lpignore="true" spellCheck={false} value={url} onChange={event=>setUrl(event.target.value)} placeholder="Paste approved endpoint"/></FormField><FormField htmlFor="radeon-code" label="Temporary access code" hint="Masked and never compiled into the application."><input id="radeon-code" type="password" name="brandpilot-ephemeral-code" autoComplete="new-password" data-1p-ignore="true" data-lpignore="true" value={code} onChange={event=>setCode(event.target.value)} placeholder="Enter temporary code"/></FormField></div>{error&&<ErrorAlert message={error}/>}<div className="button-row"><Button type="button" variant="primary" onClick={connect} loading={busy} disabled={!url||!code}>{busy?"Checking":"Connect"}</Button><Button type="button" variant="secondary" onClick={disconnect}>Disconnect</Button><Button type="button" variant="ghost" onClick={disconnect}>Clear session</Button></div>{stages.length>0&&<ol className="connection-stages" aria-label="Connection diagnostics">{stages.map(stage=><li key={stage}><Icon name="check"/>{stage}</li>)}</ol>}{connected&&<p className="verified-runtime"><strong>{status?.device}</strong><span>{status?.model_id}</span><span className="breakable">{status?.model_revision}</span></p>}<p className="disclosure disclosure-warning"><Icon name="shield"/><span>Experimental only. No CPU fallback, mock fallback, batch run, or preservation guarantee.</span></p></Surface>;
 }
 
-export function HumanReviewPanel(){return <section className="card"><h3>Human review</h3><p className="muted">Every result requires a person to approve, reject, or request changes. Approval does not remove the generation disclosure.</p><StatusBadge>Decision pending</StatusBadge></section>}
-export function ConfirmationDialog({open,title,children,onConfirm,onClose}:{open:boolean;title:string;children:React.ReactNode;onConfirm:()=>void;onClose:()=>void}){const ref=useRef<HTMLDialogElement>(null);useEffect(()=>{if(open&&!ref.current?.open)ref.current?.showModal();if(!open&&ref.current?.open)ref.current.close()},[open]);return <dialog ref={ref} onClose={onClose}><h3>{title}</h3><p className="muted">{children}</p><div className="actions"><button className="btn btn-primary" onClick={onConfirm}>Confirm</button><button className="btn" onClick={onClose}>Cancel</button></div></dialog>}
+export function HumanReviewPanel(){
+  return <Surface className="dashboard-card"><header className="panel-header"><span className="panel-icon"><Icon name="review"/></span><div><p className="eyebrow">Required gate</p><h2>Human review</h2></div><StatusBadge>Decision pending</StatusBadge></header><p className="panel-note">Approve, reject, or request changes for every concept. Review never removes its mock or experimental disclosure.</p></Surface>;
+}
+
+export function ConfirmationDialog({open,title,children,onConfirm,onClose}:{open:boolean;title:string;children:React.ReactNode;onConfirm:()=>void;onClose:()=>void}){
+  const ref=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(open&&!ref.current?.open)ref.current?.showModal();if(!open&&ref.current?.open)ref.current.close()},[open]);
+  return <dialog className="confirm-dialog" ref={ref} onClose={onClose}><span className="dialog-icon"><Icon name="review"/></span><h2>{title}</h2><p>{children}</p><div className="button-row"><Button variant="primary" onClick={onConfirm}>Confirm decision</Button><Button onClick={onClose}>Cancel</Button></div></dialog>;
+}
 
 export function RemoteImage({path,alt}:{path:string;alt:string}){
   const [src,setSrc]=useState("");
@@ -98,26 +179,37 @@ export function RemoteImage({path,alt}:{path:string;alt:string}){
   },[path]);
   if(error)return <ErrorAlert message={error}/>;
   if(!src)return <LoadingState label="Loading protected image…"/>;
-  return <Image className="preview real-output" src={src} width={768} height={768} unoptimized alt={alt}/>;
+  return <Image className="result-image real-output" src={src} width={768} height={768} unoptimized alt={alt}/>;
 }
 
-export function CampaignResultCard({result,projectId,onChange}:{result:CampaignResult;projectId:string;onChange:(r:CampaignResult)=>void}){
+function reviewTone(status:string):Tone{
+  if(status==="approved")return "good";
+  if(status==="rejected")return "bad";
+  if(status==="needs_changes")return "wait";
+  return "neutral";
+}
+
+export function CampaignResultCard({result,projectId,onChange}:{result:CampaignResult;projectId:string;onChange:(result:CampaignResult)=>void}){
   const [busy,setBusy]=useState("");
   const [confirm,setConfirm]=useState("");
+  const [editing,setEditing]=useState(false);
+  const [cardError,setCardError]=useState("");
+  const [draft,setDraft]=useState({headline:result.headline,caption:result.caption,call_to_action:result.call_to_action});
   const isReal=result.mode==="rocm";
-  const run=async(fn:()=>Promise<CampaignResult>,label:string)=>{try{setBusy(label);onChange(await fn())}finally{setBusy("")}};
+  const run=async(action:()=>Promise<CampaignResult>,label:string)=>{try{setBusy(label);setCardError("");onChange(await action())}catch(next){setCardError(next instanceof Error?next.message:"The result could not be updated.")}finally{setBusy("")}};
   const review=(status:string)=>run(()=>isReal?remoteApi.review(projectId,result.result_id,status):api.review(projectId,result.result_id,status),status);
-  const edit=async()=>{const headline=window.prompt("Edit headline",result.headline);if(headline===null)return;const caption=window.prompt("Edit caption",result.caption);if(caption===null)return;const cta=window.prompt("Edit call to action",result.call_to_action);if(cta===null)return;await run(()=>api.edit(projectId,result.result_id,{headline,caption,call_to_action:cta}),"editing")};
-  const metrics=[
+  const saveEdit=async()=>{await run(()=>api.edit(projectId,result.result_id,draft),"Saving copy");setEditing(false)};
+  const metrics:Array<[string,string|number|undefined]>= [
     ["Model",result.model_id],["Revision",result.model_revision],["Device",result.gpu_device_name],
     ["PyTorch",result.pytorch_version],["HIP / ROCm",result.hip_rocm_version],
-    ["Dimensions",`${result.width} × ${result.height}`],["Steps",result.steps],["Seed",result.seed],
-    ["Model load",`${result.model_load_seconds?.toFixed(3)} s`],
-    ["Generation",`${result.generation_seconds?.toFixed(3)} s`],
-    ["Total job",`${result.total_seconds?.toFixed(3)} s`],
-    ["Peak allocated",`${((result.peak_allocated_vram_bytes||0)/1024**3).toFixed(2)} GiB`],
-    ["Peak reserved",`${((result.peak_reserved_vram_bytes||0)/1024**3).toFixed(2)} GiB`],
+    ["Dimensions",result.width&&result.height?`${result.width} × ${result.height}`:undefined],["Steps",result.steps],["Seed",result.seed],
+    ["Model load",result.model_load_seconds!==undefined?`${result.model_load_seconds.toFixed(3)} s`:undefined],
+    ["Generation",result.generation_seconds!==undefined?`${result.generation_seconds.toFixed(3)} s`:undefined],
+    ["Total job",result.total_seconds!==undefined?`${result.total_seconds.toFixed(3)} s`:undefined],
+    ["Peak allocated",result.peak_allocated_vram_bytes!==undefined?`${(result.peak_allocated_vram_bytes/1024**3).toFixed(2)} GiB`:undefined],
+    ["Peak reserved",result.peak_reserved_vram_bytes!==undefined?`${(result.peak_reserved_vram_bytes/1024**3).toFixed(2)} GiB`:undefined],
     ["Output SHA-256",result.output_sha256],
   ];
-  return <article className={isReal?"card real-card":"card"}>{isReal&&result.image_url?<RemoteImage path={result.image_url} alt={`Experimental Radeon ${result.style} output`}/>:<div className="visual" role="img" aria-label={`Mock ${result.style} campaign visual`}>{result.style}<br/>{result.output_format}</div>}<p className="eyebrow" style={{marginTop:"1rem"}}>{isReal?"Verified Radeon experimental output":"Mock output"}</p><h3>{result.style} · {result.output_format}</h3>{!isReal&&<><p className="muted">{result.caption}</p><strong>{result.call_to_action}</strong></>}<p className="review-state">Review: <strong>{result.human_review_status.replace("_"," ")}</strong></p>{isReal?<><p className="disclosure">{result.disclosure}</p><div className="metadata-grid">{metrics.map(([key,value])=><div className="metrics" key={String(key)}><span className="muted">{key}</span><strong className="metric-value breakable">{value}</strong></div>)}</div></>:<MockDisclosure/>}<div className="result-actions"><button className="btn" disabled={!!busy} onClick={()=>setConfirm("approved")}>Approve</button><button className="btn btn-danger" disabled={!!busy} onClick={()=>setConfirm("rejected")}>Reject</button><button className="btn" disabled={!!busy} onClick={()=>setConfirm("needs_changes")}>Needs Changes</button>{!isReal&&<><button className="btn" disabled={!!busy} onClick={edit}>Edit Text</button><button className="btn" disabled={!!busy} onClick={()=>run(()=>api.regenerate(projectId,result.result_id),"regenerating")}>Regenerate</button></>}<button className="btn" disabled title="Export is not available in the prototype">Download · Prototype</button></div>{busy&&<LoadingState label={`${busy}…`}/>}<ConfirmationDialog open={!!confirm} title="Confirm review decision" onClose={()=>setConfirm("")} onConfirm={()=>{review(confirm);setConfirm("")}}>Set this result to {confirm.replace("_"," ")}?</ConfirmationDialog></article>;
+  const visualClass=result.style.toLowerCase().replaceAll(" ","-").replace("/","");
+  return <article className={cx("result-card",isReal&&"result-card-real")}><div className="result-media">{isReal&&result.image_url?<RemoteImage path={result.image_url} alt={`Experimental Radeon ${result.style} output`}/>:<div className={cx("concept-visual",`concept-${visualClass}`)} role="img" aria-label={`Mock ${result.style} campaign concept`}><span className="concept-orbit"/><span className="concept-product"><Icon name="sparkles"/></span><span className="concept-label">{result.output_format}</span></div>}<StatusBadge tone={isReal?"good":"info"} className="result-origin">{isReal?"Radeon experimental output":"Mock concept"}</StatusBadge></div><div className="result-content"><div className="result-heading"><div><p className="eyebrow">{result.output_format}</p><h2>{result.style}</h2></div><StatusBadge tone={reviewTone(result.human_review_status)}>{result.human_review_status.replace("_"," ")}</StatusBadge></div>{editing?<div className="copy-editor"><FormField htmlFor={`headline-${result.result_id}`} label="Headline"><input id={`headline-${result.result_id}`} value={draft.headline} onChange={event=>setDraft({...draft,headline:event.target.value})}/></FormField><FormField htmlFor={`caption-${result.result_id}`} label="Caption"><textarea id={`caption-${result.result_id}`} value={draft.caption} onChange={event=>setDraft({...draft,caption:event.target.value})}/></FormField><FormField htmlFor={`cta-${result.result_id}`} label="Call to action"><input id={`cta-${result.result_id}`} value={draft.call_to_action} onChange={event=>setDraft({...draft,call_to_action:event.target.value})}/></FormField><div className="button-row"><Button type="button" variant="primary" onClick={saveEdit} loading={busy==="Saving copy"}>Save copy</Button><Button type="button" variant="ghost" onClick={()=>{setDraft({headline:result.headline,caption:result.caption,call_to_action:result.call_to_action});setEditing(false)}}>Cancel</Button></div></div>:<div className="campaign-copy"><h3>{result.headline}</h3><p>{result.caption}</p><span>{result.call_to_action} <Icon name="arrow"/></span></div>}{isReal?<><p className="disclosure disclosure-success"><Icon name="shield"/><span>{result.disclosure}</span></p><details className="advanced-details result-details"><summary>Measured generation metadata</summary><dl>{metrics.filter(([,value])=>value!==undefined).map(([key,value])=><div key={key}><dt>{key}</dt><dd className="breakable">{value}</dd></div>)}</dl></details></>:<MockDisclosure/>}{cardError&&<ErrorAlert message={cardError}/>}<div className="review-toolbar" aria-label={`Review ${result.style} concept`}><Button type="button" variant="subtle" disabled={!!busy} onClick={()=>setConfirm("approved")}><Icon name="check"/>Approve</Button><Button type="button" variant="danger" disabled={!!busy} onClick={()=>setConfirm("rejected")}>Reject</Button><Button type="button" variant="secondary" disabled={!!busy} onClick={()=>setConfirm("needs_changes")}>Needs changes</Button>{!isReal&&<><Button type="button" variant="ghost" disabled={!!busy} onClick={()=>setEditing(true)}>Edit copy</Button><Button type="button" variant="ghost" disabled={!!busy} onClick={()=>run(()=>api.regenerate(projectId,result.result_id),"Regenerating")}><Icon name="refresh"/>Regenerate</Button></>}</div>{busy&&<LoadingState label={`${busy}…`}/>}</div><ConfirmationDialog open={!!confirm} title="Confirm review decision" onClose={()=>setConfirm("")} onConfirm={()=>{void review(confirm);setConfirm("")}}>Set this concept to <strong>{confirm.replace("_"," ")}</strong>?</ConfirmationDialog></article>;
 }

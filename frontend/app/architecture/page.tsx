@@ -1,2 +1,56 @@
+import {Icon} from "@/components/icons";
+import {AnimatedSection,Surface} from "@/components/primitives";
 import {SectionHeading,StatusBadge} from "@/components/ui";
-export default function Architecture(){return <div className="container section arch"><SectionHeading eyebrow="Architecture / About" title="A trustworthy path to local creation." copy="The foundation separates product experience, safe asset handling, generation, and human decisions so the inference layer can evolve without rewriting the application."/><StatusBadge>Planned inference — not connected</StatusBadge><h2>The problem and users</h2><p className="muted">Creative teams need multiple campaign formats quickly, but product imagery and unreleased messaging can be sensitive. BrandPilot Local targets brands, studios, and in-house teams that value controlled processing and deliberate review.</p><h2>Product workflow</h2><ol><li>Upload and validate a rights-cleared product asset.</li><li>Capture campaign intent, audience, brand tone, and format.</li><li>Preprocess the asset and analyze the product.</li><li>Generate concepts, visuals, and supporting copy.</li><li>Require human review before export.</li></ol><h2>Planned AMD Radeon inference</h2><p className="muted">A future open-source pipeline will run through PyTorch and ROCm on compatible AMD Radeon hardware. Asset preprocessing will normalize and prepare images; the backend will call the same inference contract used by today’s mock pipeline. Real hardware checks, compatibility evidence, and measurements must precede any performance claim.</p><h2>Privacy and responsible AI</h2><p className="muted">Local processing can reduce automatic external exposure of private assets. It does not remove the need to verify copyright, trademarks, product claims, representation, and output disclosure. Human approval is a product requirement.</p><h2>Current limitations</h2><ul><li>No Radeon device or ROCm runtime is connected.</li><li>No model has been selected or downloaded.</li><li>Visuals and copy are explicit mock outputs.</li><li>Export, authentication, and production deployment are future work.</li></ul><h2>Future GPU integration</h2><p className="muted">Next steps are Radeon Cloud device validation, model-license review, compatibility tests, memory and latency profiling, output-quality review, optimization, and repeatable evidence capture.</p></div>}
+
+const workflow=[
+  {icon:"upload" as const,title:"Private asset intake",copy:"A rights-cleared product image enters through a validated local upload.",status:"Implemented"},
+  {icon:"palette" as const,title:"Campaign configuration",copy:"The studio captures audience, tone, direction, formats, and guardrails.",status:"Implemented"},
+  {icon:"cpu" as const,title:"Inference contract",copy:"Mock mode is the safe default. Experimental Radeon mode is a deliberate, authenticated opt-in.",status:"Verified"},
+  {icon:"image" as const,title:"Protected result",copy:"Generated assets are retrieved through authenticated requests and rendered as temporary browser blobs.",status:"Verified"},
+  {icon:"review" as const,title:"Human decision",copy:"Approval, revision, or rejection is stored as part of the project record.",status:"Implemented"},
+];
+
+const facts=[
+  ["Default experience","Local mock mode","verified"],
+  ["Standalone SDXL on Radeon","Verified on Radeon Cloud","verified"],
+  ["Authenticated loopback API","Verified on Radeon Cloud","verified"],
+  ["Browser-to-Radeon public edge","Blocked by official tunnel provisioning","blocked"],
+  ["Product identity preservation","Not yet validated","planned"],
+];
+
+export default function Architecture(){
+  return <div className="architecture-page">
+    <header className="container page-hero compact-page-hero">
+      <SectionHeading eyebrow="Architecture & trust" title="A clear boundary between creative flow and experimental inference." copy="BrandPilot Local is designed so the polished product experience stays useful in mock mode while Radeon inference remains explicit, protected, and evidence-led."/>
+      <div className="page-hero-aside"><StatusBadge tone="good">Mock-first architecture</StatusBadge><p>No model weights, private assets, or runtime credentials ship with the frontend.</p></div>
+    </header>
+
+    <AnimatedSection className="container architecture-flow-section">
+      <div className="section-intro"><p className="eyebrow">Product flow</p><h2>From product asset to accountable decision</h2><p>Each boundary is visible. Nothing quietly switches from mock data to experimental GPU inference.</p></div>
+      <ol className="architecture-flow" aria-label="BrandPilot workflow">
+        {workflow.map((step,index)=><li key={step.title} className="architecture-node">
+          <span className="architecture-node-number">{String(index+1).padStart(2,"0")}</span>
+          <span className="architecture-node-icon"><Icon name={step.icon} width={22} height={22}/></span>
+          <div><div className="architecture-node-title"><h3>{step.title}</h3><StatusBadge tone={step.status==="Verified"?"good":"neutral"}>{step.status}</StatusBadge></div><p>{step.copy}</p></div>
+        </li>)}
+      </ol>
+    </AnimatedSection>
+
+    <AnimatedSection className="container architecture-grid">
+      <Surface className="architecture-status-card">
+        <p className="eyebrow">Evidence map</p><h2>What is true today</h2>
+        <dl className="fact-list">{facts.map(([label,value,status])=><div key={label}><dt>{label}</dt><dd><span>{value}</span><StatusBadge tone={status==="verified"?"good":status==="blocked"?"wait":"neutral"}>{status}</StatusBadge></dd></div>)}</dl>
+      </Surface>
+      <Surface className="trust-card">
+        <span className="feature-icon"><Icon name="shield" width={24} height={24}/></span><p className="eyebrow">Responsible by design</p><h2>Local does not mean unchecked.</h2>
+        <p>Controlled processing can reduce automatic external exposure. It does not replace copyright, trademark, product-claim, representation, or disclosure review.</p>
+        <ul className="check-list"><li><Icon name="check" width={16} height={16}/> Human review is part of the workflow.</li><li><Icon name="check" width={16} height={16}/> Experimental output is labelled honestly.</li><li><Icon name="check" width={16} height={16}/> Runtime access stays in the current browser session.</li></ul>
+      </Surface>
+    </AnimatedSection>
+
+    <AnimatedSection className="container limitation-band">
+      <div><p className="eyebrow">Deliberate limits</p><h2>Strong foundations, narrow claims.</h2></div>
+      <div className="limitation-list"><p>Permanent hosted Radeon backend <strong>Not available</strong></p><p>Packaging text and logo preservation <strong>Not validated</strong></p><p>Commercial production clearance <strong>Not completed</strong></p></div>
+    </AnimatedSection>
+  </div>;
+}
