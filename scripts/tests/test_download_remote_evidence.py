@@ -8,6 +8,7 @@ from urllib.error import HTTPError
 from uuid import uuid4
 
 import pytest
+from PIL import Image
 
 from scripts.download_remote_evidence import (
     EvidenceClient,
@@ -54,7 +55,16 @@ def json_route(payload: dict) -> tuple[bytes, str]:
     return json.dumps(payload).encode(), "application/json"
 
 
+def valid_png() -> bytes:
+    output = io.BytesIO()
+    Image.new("RGB", (16, 16), "blue").save(output, format="PNG")
+    return output.getvalue()
+
+
 def completed_routes(job_id: str, project_id: str, result_id: str):
+    image = valid_png()
+    import hashlib
+
     result = {
         "result_id": result_id,
         "job_id": job_id,
@@ -62,10 +72,24 @@ def completed_routes(job_id: str, project_id: str, result_id: str):
         "mode": "rocm",
         "model_id": "stabilityai/stable-diffusion-xl-base-1.0",
         "model_revision": "462165984030d82259a11f4367a4eed129e94a7b",
-        "output_sha256": "a" * 64,
+        "output_sha256": hashlib.sha256(image).hexdigest(),
         "human_review_status": "approved",
         "review_note": "verified",
         "image_url": f"/experimental/rocm/jobs/{job_id}/output",
+        "model_load_seconds": 2.5,
+        "generation_seconds": 12.5,
+        "total_seconds": 15.5,
+        "peak_allocated_vram_bytes": 123,
+        "peak_reserved_vram_bytes": 456,
+        "gpu_device_name": "AMD Radeon Graphics",
+        "pytorch_version": "2.9.1+gitff65f5b",
+        "hip_rocm_version": "7.2.53211-e1a6bc5663",
+        "width": 768,
+        "height": 768,
+        "steps": 15,
+        "strength": 0.35,
+        "guidance_scale": 6.5,
+        "seed": 20260725,
     }
     return {
         "/experimental/rocm/status": json_route(
@@ -97,7 +121,7 @@ def completed_routes(job_id: str, project_id: str, result_id: str):
             }
         ),
         f"/experimental/rocm/jobs/{job_id}/output": (
-            b"\x89PNG\r\n\x1a\nsafe-image",
+            image,
             "image/png",
         ),
     }
@@ -170,7 +194,10 @@ def test_successful_metadata_and_image_retrieval(tmp_path):
     assert "internal_path" not in status
     result = json.loads((tmp_path / "result-metadata.json").read_text())
     assert result["human_review_status"] == "approved"
+    assert result["generation_seconds"] == 12.5
     assert "configuration" not in result
+    hashes = json.loads((tmp_path / "hashes.json").read_text())
+    assert hashes["generated-output.png"] == result["output_sha256"]
 
 
 @pytest.mark.parametrize("filename", ["../escape.json", "safe/escape.json", "x.json"])
@@ -201,3 +228,60 @@ def test_token_not_written_to_files_or_exception(tmp_path):
     )
     for path in tmp_path.iterdir():
         assert token.encode() not in path.read_bytes()
+
+
+def test_hash_mismatch_rejected_without_partial_files(tmp_path):
+    job_id, project_id, result_id = str(uuid4()), str(uuid4()), str(uuid4())
+    token = "temporary-secret-value"
+    routes = completed_routes(job_id, project_id, result_id)
+    project_path = f"/projects/{project_id}"
+    project = json.loads(routes[project_path][0])
+    project["results"][0]["output_sha256"] = "0" * 64
+    routes[project_path] = json_route(project)
+
+    with pytest.raises(EvidenceDownloadError, match="hash did not match"):
+        download_evidence(
+            "https://example.test",
+            job_id,
+            tmp_path,
+            environ={TOKEN_ENV: token},
+            opener=FakeOpener(routes, token),
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_invalid_image_rejected_without_partial_files(tmp_path):
+    job_id, project_id, result_id = str(uuid4()), str(uuid4()), str(uuid4())
+    token = "temporary-secret-value"
+    routes = completed_routes(job_id, project_id, result_id)
+    routes[f"/experimental/rocm/jobs/{job_id}/output"] = (
+        b"\x89PNG\r\n\x1a\nnot-a-real-image",
+        "image/png",
+    )
+
+    with pytest.raises(EvidenceDownloadError, match="image was invalid"):
+        download_evidence(
+            "https://example.test",
+            job_id,
+            tmp_path,
+            environ={TOKEN_ENV: token},
+            opener=FakeOpener(routes, token),
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_incomplete_json_schema_is_rejected(tmp_path):
+    job_id, project_id, result_id = str(uuid4()), str(uuid4()), str(uuid4())
+    token = "temporary-secret-value"
+    routes = completed_routes(job_id, project_id, result_id)
+    routes["/experimental/rocm/status"] = json_route({"enabled": True})
+
+    with pytest.raises(EvidenceDownloadError, match="schema was incomplete"):
+        download_evidence(
+            "https://example.test",
+            job_id,
+            tmp_path,
+            environ={TOKEN_ENV: token},
+            opener=FakeOpener(routes, token),
+        )
+    assert list(tmp_path.iterdir()) == []

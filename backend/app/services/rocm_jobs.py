@@ -48,6 +48,12 @@ def safe_failure(exc: Exception) -> str:
     message = str(exc)[:1000]
     message = re.sub(r"https?://\S+", "[url]", message)
     message = re.sub(r"(?:[A-Za-z]:\\|/)[^\s\"']+", "[path]", message)
+    message = re.sub(
+        r"(?i)\b(?:bearer|token|secret|password|access[_ -]?code)\b"
+        r"\s*[:=]?\s*[A-Za-z0-9._~+/=-]{8,}",
+        "[credential]",
+        message,
+    )
     return f"{type(exc).__name__}: {message[:500]}"
 
 
@@ -179,6 +185,11 @@ class RocmJobService:
                 "_seed": seed,
             }
             self._jobs[job_id] = job
+            project["status"] = "generating"
+            project["generation_state"] = "queued"
+            project["active_rocm_job_id"] = job_id
+            project["last_generation_failure"] = None
+            self.store.save(project)
             if self._executor is None:
                 self._executor = ThreadPoolExecutor(
                     max_workers=1, thread_name_prefix="rocm-job"
@@ -204,9 +215,29 @@ class RocmJobService:
         with self._state_lock:
             self._jobs[job_id].update(values)
 
+    def _persist_stage(self, job_id: str, stage: str) -> None:
+        with self._state_lock:
+            project_id = self._jobs[job_id]["project_id"]
+        project = self.store.get(project_id)
+        project["status"] = "generating"
+        project["generation_state"] = stage
+        project["active_rocm_job_id"] = job_id
+        self.store.save(project)
+
+    @staticmethod
+    def _release_gpu_cache() -> None:
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except (ImportError, OSError, AttributeError, RuntimeError):
+            return
+
     def _run(self, job_id: str) -> None:
         started = time.perf_counter()
         self._update(job_id, status="loading_model", stage="loading_model", started_at=utc_now())
+        self._persist_stage(job_id, "loading_model")
         try:
             with self._state_lock:
                 job = dict(self._jobs[job_id])
@@ -246,6 +277,7 @@ class RocmJobService:
                     raise RuntimeError("AMD Radeon HIP verification failed; CPU execution refused.")
 
                 self._update(job_id, status="preprocessing", stage="preprocessing")
+                self._persist_stage(job_id, "preprocessing")
                 prompt, negative_prompt = build_commercial_prompt(
                     project["configuration"],
                     job["_creative_style"],
@@ -262,6 +294,7 @@ class RocmJobService:
                     )
 
                 self._update(job_id, status="generating", stage="generating")
+                self._persist_stage(job_id, "generating")
                 generated = self._pipeline.generate_ad_image(
                     input_path,
                     {"prompt": prompt, "negative_prompt": negative_prompt},
@@ -272,6 +305,7 @@ class RocmJobService:
                 )
 
             self._update(job_id, status="saving", stage="saving")
+            self._persist_stage(job_id, "saving")
             total_seconds = time.perf_counter() - started
             result = {
                 "result_id": result_id,
@@ -333,6 +367,8 @@ class RocmJobService:
             ] + [result]
             project["status"] = "completed"
             project["generation_state"] = "completed"
+            project["active_rocm_job_id"] = None
+            project["last_generation_failure"] = None
             self.store.save(project)
             public_result = {
                 key: value for key, value in result.items() if not key.startswith("_")
@@ -350,15 +386,28 @@ class RocmJobService:
                 _output_path=str(output_path),
             )
         except Exception as exc:
+            failure = safe_failure(exc)
             logger.error(
                 "Experimental ROCm job failed without fallback: %s", type(exc).__name__
             )
+            try:
+                with self._state_lock:
+                    project_id = self._jobs[job_id]["project_id"]
+                project = self.store.get(project_id)
+                project["status"] = "failed"
+                project["generation_state"] = "failed"
+                project["active_rocm_job_id"] = None
+                project["last_generation_failure"] = failure
+                self.store.save(project)
+            except Exception:
+                logger.error("Failed to persist sanitised experimental failure state.")
+            self._release_gpu_cache()
             self._update(
                 job_id,
                 status="failed",
                 stage="failed",
                 completed_at=utc_now(),
-                failure=safe_failure(exc),
+                failure=failure,
                 output_available=False,
             )
 

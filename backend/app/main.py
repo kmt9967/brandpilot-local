@@ -11,6 +11,7 @@ from app.core.config import (
     validate_experimental_configuration,
 )
 from app.services.rocm_jobs import rocm_jobs
+from app.services.store import store
 
 logging.basicConfig(level=logging.INFO, format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","message":"%(message)s"}')
 
@@ -18,6 +19,11 @@ logging.basicConfig(level=logging.INFO, format='{"time":"%(asctime)s","level":"%
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     validate_experimental_configuration()
+    recovered = store.recover_interrupted_jobs()
+    if recovered:
+        logging.getLogger("brandpilot.api").warning(
+            "recovered_interrupted_experimental_jobs count=%s", recovered
+        )
     yield
     rocm_jobs.shutdown()
 

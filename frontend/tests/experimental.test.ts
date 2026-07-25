@@ -101,6 +101,8 @@ test("job polling terminates on completed and failed states",()=>{
   assert.equal(isTerminalJobStatus("completed"),true);
   assert.equal(isTerminalJobStatus("failed"),true);
   assert.equal(isTerminalJobStatus("generating"),false);
+  const failedJobIsActive=!isTerminalJobStatus("failed");
+  assert.equal(canSubmitExperimental(true,failedJobIsActive),true);
 });
 
 test("experimental submission requires connection and blocks duplicates",()=>{
@@ -128,6 +130,38 @@ test("refresh restores only the current session and never fills the code field",
   assert.doesNotMatch(panel,/setCode\(existing\.token\)/);
   assert.match(results,/brandpilotRocmJob/);
   assert.match(results,/remoteApi\.get\(id\)/);
+  assert.match(results,/remoteApi\.job\(jobId\)/);
+  assert.doesNotMatch(results,/remoteApi\.generate\([^)]*\)[\s\S]*useEffect/);
+});
+
+test("project and job identifiers are stored only after submission succeeds",()=>{
+  const studio=readFileSync(new URL("../app/studio/page.tsx",import.meta.url),"utf8");
+  const jobAssignment=studio.indexOf('sessionStorage.setItem("brandpilotRocmJob",job.job_id)');
+  const generation=studio.indexOf("const job=await remoteApi.generate");
+  assert.ok(generation>=0&&jobAssignment>generation);
+  assert.match(studio,/sessionStorage\.setItem\("brandpilotProject",project\.project_id\)/);
+  assert.match(studio,/sessionStorage\.setItem\("brandpilotProjectMode","rocm"\)/);
+  assert.doesNotMatch(studio,/localStorage/);
+});
+
+test("protected image request carries authorization and no wildcard credentials",async()=>{
+  const storage=new MemorySessionStorage();
+  Object.assign(globalThis,{window:new EventTarget(),sessionStorage:storage});
+  saveRuntimeConnection({baseUrl:"https://example.test",token:"temporary-secret"});
+  const previousFetch=globalThis.fetch;
+  let seenAuthorization:string|null=null;
+  globalThis.fetch=async(_input,init)=>{
+    seenAuthorization=new Headers(init?.headers).get("Authorization");
+    return new Response(new Blob(["image"]),{status:200,headers:{"Content-Type":"image/png"}});
+  };
+  try{
+    const {remoteApi}=await import("../lib/experimental.ts");
+    await remoteApi.blob("/experimental/rocm/jobs/id/output");
+    assert.equal(seenAuthorization,"Bearer temporary-secret");
+  }finally{
+    globalThis.fetch=previousFetch;
+    clearRuntimeConnection();
+  }
 });
 
 test("all safe diagnostic stages are visible in the connection panel",()=>{

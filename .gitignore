@@ -22,6 +22,8 @@ tmp/
 temp/
 models/
 model-cache/
+brandpilot-wheelhouse/
+wheelhouse/
 checkpoints/
 *.safetensors
 *.ckpt
