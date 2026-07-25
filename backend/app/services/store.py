@@ -7,6 +7,15 @@ from fastapi import HTTPException
 from app.core.config import STORAGE_ROOT
 from app.schemas.project import ProjectCreate
 
+INTERRUPTIBLE_GENERATION_STATES = {
+    "queued",
+    "loading_model",
+    "preprocessing",
+    "generating",
+    "saving",
+}
+
+
 class ProjectStore:
     def __init__(self, root: Path = STORAGE_ROOT):
         self.root = root
@@ -55,5 +64,26 @@ class ProjectStore:
             if result["result_id"] == result_id:
                 return result
         raise HTTPException(status_code=404, detail="Result not found")
+
+    def recover_interrupted_jobs(self) -> int:
+        """Mark jobs left active by a previous process as safely interrupted."""
+        recovered = 0
+        for project_path in self.projects.glob("*/project.json"):
+            try:
+                project = json.loads(project_path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                continue
+            if project.get("generation_state") not in INTERRUPTIBLE_GENERATION_STATES:
+                continue
+            project["generation_state"] = "interrupted"
+            project["status"] = "interrupted"
+            project["active_rocm_job_id"] = None
+            project["last_generation_failure"] = (
+                "The previous experimental generation was interrupted by a backend restart."
+            )
+            self.save(project)
+            recovered += 1
+        return recovered
+
 
 store = ProjectStore()

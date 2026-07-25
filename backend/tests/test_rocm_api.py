@@ -359,7 +359,9 @@ def test_second_concurrent_job_rejected_and_pipeline_reused(
     service.shutdown()
 
 
-def test_failed_model_load_is_not_cached(tmp_path, payload, image_bytes):
+def test_failed_model_load_is_discarded_then_healthy_pipeline_is_reused(
+    tmp_path, payload, image_bytes, monkeypatch
+):
     project_store = ProjectStore(tmp_path / "storage")
     from app.schemas.project import ProjectCreate
 
@@ -369,13 +371,31 @@ def test_failed_model_load_is_not_cached(tmp_path, payload, image_bytes):
     (assets / "asset.png").write_bytes(image_bytes)
     project["asset"] = {"storage_name": "asset.png", "content_type": "image/png"}
     project_store.save(project)
-    counters = {"loads": 0, "generations": 0}
+    counters = {"loads": 0, "generations": 0, "empty_cache": 0}
 
     class LoadOncePipeline(FakePipeline):
         def load_model(self) -> None:
             self.counters["loads"] += 1
             if self.counters["loads"] == 1:
-                raise RuntimeError("synthetic model load failure")
+                raise RuntimeError(
+                    "synthetic model load failure token=private-value-123 "
+                    "https://example.test/failure /example/cache"
+                )
+
+    class FakeCuda:
+        @staticmethod
+        def is_available():
+            return True
+
+        @staticmethod
+        def empty_cache():
+            counters["empty_cache"] += 1
+
+    monkeypatch.setitem(
+        __import__("sys").modules,
+        "torch",
+        SimpleNamespace(cuda=FakeCuda()),
+    )
 
     service = RocmJobService(
         project_store=project_store,
@@ -384,10 +404,26 @@ def test_failed_model_load_is_not_cached(tmp_path, payload, image_bytes):
         status_provider=positive_status,
     )
     first = service.submit(project, "Luxury", "Instagram Square", 1)
-    wait_for(service, first["job_id"], "failed")
+    failed = wait_for(service, first["job_id"], "failed")
+    assert service._pipeline is None
+    assert "[credential]" in failed["failure"]
+    assert "[url]" in failed["failure"]
+    assert "[path]" in failed["failure"]
+    assert "private-value-123" not in failed["failure"]
+    assert counters["empty_cache"] == 1
     second = service.submit(project_store.get(project["project_id"]), "Luxury", "Instagram Square", 2)
     wait_for(service, second["job_id"], "completed")
-    assert counters == {"loads": 2, "generations": 1}
+    healthy_pipeline = service._pipeline
+    assert healthy_pipeline is not None
+    third = service.submit(
+        project_store.get(project["project_id"]),
+        "Lifestyle",
+        "Instagram Square",
+        3,
+    )
+    wait_for(service, third["job_id"], "completed")
+    assert service._pipeline is healthy_pipeline
+    assert counters == {"loads": 2, "generations": 2, "empty_cache": 1}
     service.shutdown()
 
 

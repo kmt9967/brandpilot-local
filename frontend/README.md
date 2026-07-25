@@ -14,6 +14,9 @@ These behaviors are covered by local tests. The real backend completed on
 Radeon Cloud loopback. Session 2b verified the official tunnel, authenticated
 CORS, runtime connection diagnostics, project creation, and upload in Chrome.
 Real output rendering and review persistence remain pending a completed
-browser generation.
+browser generation. Session 2c reached an active official tunnel, but its
+assigned hostname did not resolve from Chrome or the Windows HTTPS client;
+the frontend correctly reported a secure transport/network failure before
+authentication.
 
 Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`.

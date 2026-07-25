@@ -15,6 +15,8 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPSHandler, Request, build_opener
 from uuid import UUID
 
+from PIL import Image
+
 TOKEN_ENV = "BRANDPILOT_DEMO_TOKEN"
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "evidence" / "radeon-session-2b"
 MAX_JSON_BYTES = 2 * 1024 * 1024
@@ -172,6 +174,25 @@ def _json_bytes(payload: Mapping[str, Any]) -> bytes:
     return (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
+def _require_fields(payload: Mapping[str, Any], fields: set[str], label: str) -> None:
+    if not fields <= payload.keys():
+        raise EvidenceDownloadError(f"Remote {label} schema was incomplete.")
+
+
+def _validate_png(content: bytes) -> None:
+    try:
+        from io import BytesIO
+
+        with Image.open(BytesIO(content)) as image:
+            image.verify()
+            if image.format != "PNG":
+                raise EvidenceDownloadError("Generated evidence image was not PNG.")
+    except EvidenceDownloadError:
+        raise
+    except Exception:
+        raise EvidenceDownloadError("Generated evidence image was invalid.") from None
+
+
 class EvidenceClient:
     def __init__(self, base_url: str, token: str, opener: Any | None = None):
         self.base_url = normalize_base_url(base_url)
@@ -273,8 +294,26 @@ def download_evidence(
         target.mkdir(parents=True, exist_ok=True)
 
         status = allowlist(client.json("/experimental/rocm/status"), SYSTEM_FIELDS)
+        _require_fields(
+            status,
+            {
+                "enabled",
+                "gpu_connected",
+                "rocm_available",
+                "model_id",
+                "model_revision",
+            },
+            "system status",
+        )
         job_raw = client.json(f"/experimental/rocm/jobs/{safe_job_id}")
         job = allowlist(job_raw, JOB_FIELDS)
+        _require_fields(
+            job,
+            {"job_id", "project_id", "status", "output_available"},
+            "job metadata",
+        )
+        if job.get("job_id") != safe_job_id:
+            raise EvidenceDownloadError("Remote job identifier did not match.")
         if job.get("status") != "completed" or not job.get("output_available"):
             raise EvidenceDownloadError("The requested job is not complete.")
         project_id = str(job.get("project_id", ""))
@@ -299,6 +338,20 @@ def download_evidence(
             raise EvidenceDownloadError("Completed result metadata was unavailable.")
         result = allowlist(matching, RESULT_FIELDS)
         review = allowlist(matching, REVIEW_FIELDS)
+        _require_fields(
+            result,
+            {
+                "result_id",
+                "job_id",
+                "project_id",
+                "model_id",
+                "model_revision",
+                "output_sha256",
+            },
+            "result metadata",
+        )
+        if result.get("project_id") != project_id:
+            raise EvidenceDownloadError("Remote result project did not match.")
 
         image = client.binary(
             f"/experimental/rocm/jobs/{safe_job_id}/output",
@@ -306,39 +359,54 @@ def download_evidence(
             limit=MAX_IMAGE_BYTES,
         )
         assert image is not None
+        _validate_png(image)
+        image_hash = hashlib.sha256(image).hexdigest()
+        if result.get("output_sha256") != image_hash:
+            raise EvidenceDownloadError("Generated image hash did not match metadata.")
 
-        files: list[Path] = []
-        payloads = {
-            "system-status.json": _json_bytes(status),
-            "job-metadata.json": _json_bytes(job),
-            "result-metadata.json": _json_bytes(result),
-            "review-state.json": _json_bytes(review),
-            "generated-output.png": image,
-        }
-        for filename, content in payloads.items():
-            destination = target / safe_filename(filename)
-            _atomic_write(destination, content)
-            files.append(destination)
+        with tempfile.TemporaryDirectory(
+            dir=target.parent, prefix=".brandpilot-evidence-"
+        ) as staging_name:
+            staging = Path(staging_name)
+            staged: list[Path] = []
+            payloads = {
+                "system-status.json": _json_bytes(status),
+                "job-metadata.json": _json_bytes(job),
+                "result-metadata.json": _json_bytes(result),
+                "review-state.json": _json_bytes(review),
+                "generated-output.png": image,
+            }
+            for filename, content in payloads.items():
+                destination = staging / safe_filename(filename)
+                _atomic_write(destination, content)
+                staged.append(destination)
 
-        bundle = client.binary(
-            f"/experimental/rocm/jobs/{safe_job_id}/evidence?format=zip",
-            content_type="application/zip",
-            limit=MAX_BUNDLE_BYTES,
-            optional=True,
-        )
-        if bundle is not None:
-            bundle_path = target / safe_filename("evidence-bundle.zip")
-            _atomic_write(bundle_path, bundle)
-            files.append(bundle_path)
+            bundle = client.binary(
+                f"/experimental/rocm/jobs/{safe_job_id}/evidence?format=zip",
+                content_type="application/zip",
+                limit=MAX_BUNDLE_BYTES,
+                optional=True,
+            )
+            if bundle is not None:
+                bundle_path = staging / safe_filename("evidence-bundle.zip")
+                _atomic_write(bundle_path, bundle)
+                staged.append(bundle_path)
 
-        hashes = {
-            path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in files
-        }
-        hashes["api_reported_output_sha256"] = result.get("output_sha256")
-        hashes_path = target / safe_filename("hashes.json")
-        _atomic_write(hashes_path, _json_bytes(hashes))
-        files.append(hashes_path)
-        return files
+            hashes = {
+                path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in staged
+            }
+            hashes["api_reported_output_sha256"] = result.get("output_sha256")
+            hashes_path = staging / safe_filename("hashes.json")
+            _atomic_write(hashes_path, _json_bytes(hashes))
+            staged.append(hashes_path)
+
+            files: list[Path] = []
+            for staged_path in staged:
+                destination = target / staged_path.name
+                staged_path.replace(destination)
+                files.append(destination)
+            return files
     finally:
         environ.pop(TOKEN_ENV, None)
 
