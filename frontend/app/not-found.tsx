@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <div className="container hero" style={{minHeight:"70vh"}}><div><p className="eyebrow">404 · Lost concept</p><h1>This direction isn’t on the board.</h1><p className="lead">The page may have moved, but your studio is one click away.</p><div className="actions"><Link className="btn btn-primary" href="/">Return home</Link><Link className="btn" href="/studio">Open Creative Studio</Link></div></div></div>}

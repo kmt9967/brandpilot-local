@@ -1,0 +1,4 @@
+export type ProjectConfig={product_name:string;product_category:string;campaign_goal:string;target_audience:string;key_benefits:string;brand_tone:string;brand_colors:string[];negative_instructions:string;creative_styles:string[];output_formats:string[]};
+export type CampaignResult={result_id:string;style:string;output_format:string;image_url:string|null;headline:string;caption:string;call_to_action:string;human_review_status:string;disclosure:string;created_at:string};
+export type Project={project_id:string;status:string;created_at:string;updated_at:string;configuration:ProjectConfig;asset?:{asset_id:string;url:string;content_type:string;size_bytes:number};generation_state:string;review_state:string;results:CampaignResult[]};
+export type SystemInfo={gpu_connected:boolean;rocm_available:boolean;inference_mode:string;device:string|null;message:string};
