@@ -39,5 +39,6 @@ test-results/
 generated-assets/
 outputs/
 .cache/huggingface/
+evidence/radeon-session-1/cloud-download/
 AGENTS.md
 CLAUDE.md

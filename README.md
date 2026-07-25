@@ -2,18 +2,24 @@
 
 > A private multimodal campaign creation studio powered by AMD Radeon GPUs and ROCm.
 
-BrandPilot Local is a production-minded foundation for the **AMD AI DevMaster Hackathon, Track 1 — Development of Multimodal Content Creation Tools**. It turns one product asset and a campaign brief into multiple reviewable, platform-ready creative concepts. This version implements the complete workflow in explicit mock mode; it does not perform GPU inference.
+BrandPilot Local is a production-minded foundation for the **AMD AI DevMaster Hackathon, Track 1 — Development of Multimodal Content Creation Tools**. It turns one product asset and a campaign brief into multiple reviewable, platform-ready creative concepts. The web application still runs in explicit mock mode, while a separate controlled Radeon Cloud smoke test has now verified real local image-to-image inference.
 
 ## Status
 
 | Capability | Current state |
 |---|---|
 | Current mode | Mock |
-| AMD Radeon | Not connected |
-| ROCm | Not connected |
-| Real visual generation | Not yet implemented |
+| AMD Radeon Cloud smoke test | Verified |
+| ROCm/PyTorch device detection | Verified |
+| Real visual generation | Verified in a controlled Radeon Cloud smoke test |
+| Web application real-inference integration | Not yet completed |
+| IP-Adapter product preservation | Not yet validated |
 
-All Radeon inference and benchmark claims will be added only after real testing on Radeon Cloud.
+The verified run used one AMD Radeon `gfx1100` GPU, PyTorch/HIP, and SDXL
+image-to-image at 768 × 768. See
+[docs/radeon-session-1-results.md](docs/radeon-session-1-results.md) and the
+sanitized [evidence](evidence/radeon-session-1/). This is not a production
+readiness or commercial-license-clearance claim.
 
 ## Why it exists
 
@@ -91,7 +97,11 @@ Accepted uploads: PNG, JPEG, and WebP, up to 10 MB by default. Original filename
 
 ## AMD, ROCm, and responsible use
 
-The planned pipeline uses PyTorch with ROCm to expose Radeon devices to local open-source models. PyTorch commonly exposes AMD ROCm devices through its `torch.cuda` API. Model compatibility, memory behavior, output quality, and repeatability must be tested on real Radeon hardware before any claim is published.
+The validated standalone pipeline uses PyTorch with ROCm to expose Radeon
+devices through its `torch.cuda` API. One SDXL image-to-image run completed on
+Radeon Cloud with measured timing and memory. Application integration, product
+preservation, output quality thresholds, repeatability, and optimization remain
+open work.
 
 Generated media must stay disclosed, use rights-cleared source assets, avoid misleading product or safety claims, and pass human review. See [docs/responsible-ai.md](docs/responsible-ai.md) and [docs/data-handling.md](docs/data-handling.md).
 

@@ -4,8 +4,16 @@ This directory defines the reusable contract for product analysis, concepts, adv
 
 Run `python device_check.py` for a safe inspection. It tolerates missing PyTorch, missing GPUs, unavailable ROCm, and Windows hosts. PyTorch commonly exposes AMD ROCm devices through `torch.cuda`, so `torch.version.hip` is essential context.
 
-No model has been selected or downloaded. A production backend will follow license review, Radeon Cloud validation, model compatibility testing, and repeatable quality and performance measurement.
+SDXL base image-to-image has been selected and verified in one controlled
+Radeon Cloud run. The tested revision and settings are encoded in
+`rocm_pipeline.py`; weights are not part of this repository. The web application
+does not yet instantiate this real pipeline.
 
 `rocm_pipeline.py` is the explicit real-mode shell. It requires ROCm PyTorch,
 Diffusers, a configured model, and a successful `load_model()` call. Missing
 requirements raise clear errors and never select the mock implementation.
+
+The verified baseline is `stabilityai/stable-diffusion-xl-base-1.0` revision
+`462165984030d82259a11f4367a4eed129e94a7b`, fp16, 768 × 768, 15 steps,
+strength 0.35, guidance 6.5, seed 20260725. IP-Adapter, ControlNet, masks,
+warm-run performance, and production readiness are not yet validated.
