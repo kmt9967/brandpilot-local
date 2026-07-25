@@ -16,6 +16,13 @@ BrandPilot Local is a production-minded foundation for the **AMD AI DevMaster Ha
 | Browser-to-cloud real-inference E2E | Incomplete; Session 2c blocked by official tunnel DNS |
 | IP-Adapter product preservation | Not yet validated |
 
+> **Temporary hold:** Do not launch another Radeon Cloud browser-E2E session
+> until AMD support confirms the DNS issue is resolved, assigns a working
+> replacement hostname, provides an approved alternative, updates the official
+> tunnel documentation, or a non-billable official diagnostic confirms public
+> DNS provisioning. See
+> [docs/radeon-tunnel-dns-support.md](docs/radeon-tunnel-dns-support.md).
+
 The verified runs used AMD Radeon GPUs, PyTorch/HIP, and SDXL image-to-image
 at 768 × 768. The application-integrated run completed through authenticated
 FastAPI on cloud loopback. Session 2b verified the official browser transport,
