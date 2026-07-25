@@ -65,6 +65,9 @@ class FakeCuda:
     def max_memory_reserved(self, index):
         return 456
 
+    def get_device_name(self, index):
+        return "AMD Radeon Test Device"
+
 
 class FakePipeline:
     def __init__(self):
@@ -88,7 +91,12 @@ def test_validated_generation_path_is_testable_without_weights(tmp_path):
         controlnet_model_id=None,
     )
     fake_pipeline = FakePipeline()
-    fake_torch = SimpleNamespace(cuda=FakeCuda(), Generator=FakeGenerator)
+    fake_torch = SimpleNamespace(
+        cuda=FakeCuda(),
+        Generator=FakeGenerator,
+        __version__="2.9.1-test",
+        version=SimpleNamespace(hip="7.2-test"),
+    )
     pipeline = RocmCampaignPipeline(config, torch_module=fake_torch)
     pipeline._pipeline = fake_pipeline
 

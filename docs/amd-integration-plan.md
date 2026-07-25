@@ -6,7 +6,13 @@ Radeon Cloud provided the first controlled validation environment on
 completed successfully with measured timing and memory. PyTorch exposes this
 ROCm device through `torch.cuda`, so HIP metadata remains mandatory.
 
-The planned backend implements the existing `CampaignPipeline` contract with local open-source models for product understanding, image-to-image advertisement creation, and copy support. The core generation workflow cannot rely only on closed-source external APIs because the project’s privacy, offline-control, reproducibility, and Radeon acceleration claims require a real local path.
+The experimental backend now connects the validated SDXL image-to-image path
+to an authenticated, single-job FastAPI worker. One real integrated loopback
+job completed in session 2. The browser transport portion remains open because
+no verified temporary tunnel was available. The core generation workflow
+cannot rely only on closed-source external APIs because the project’s privacy,
+offline-control, reproducibility, and Radeon acceleration claims require a
+real local path.
 
 ## Validation stages
 
@@ -17,8 +23,7 @@ The planned backend implements the existing `CampaignPipeline` contract with loc
 - Optimize batching, attention, precision, memory reuse, and model loading only with evidence.
 - Record hardware/software configuration and repeat runs.
 
-Session 1 evidence covers cold load, generation latency, total duration, GPU
-activity, peak memory, exact model revision, and a real output. Throughput,
-warm-run consistency, product preservation, and repeated-run stability remain
-future work. The foundation Docker and web application remain mock-only until a
-separate, explicit backend integration is completed.
+Session 1 evidence covers the standalone baseline. Session 2 verified the
+authenticated FastAPI worker, persistence, and API review round-trip. Full
+browser transport, throughput, warm-run consistency, product preservation, and
+repeated-run stability remain future work. Mock remains the application default.

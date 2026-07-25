@@ -7,7 +7,9 @@ Run `python device_check.py` for a safe inspection. It tolerates missing PyTorch
 SDXL base image-to-image has been selected and verified in one controlled
 Radeon Cloud run. The tested revision and settings are encoded in
 `rocm_pipeline.py`; weights are not part of this repository. The web application
-does not yet instantiate this real pipeline.
+instantiates this pipeline only through the disabled-by-default experimental
+worker. One authenticated loopback API job completed on Radeon Cloud; full
+browser transport remains unverified.
 
 `rocm_pipeline.py` is the explicit real-mode shell. It requires ROCm PyTorch,
 Diffusers, a configured model, and a successful `load_model()` call. Missing

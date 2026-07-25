@@ -12,4 +12,7 @@
 10. Show reproducible performance evidence with hardware context.
 11. Export the final campaign output with disclosure.
 
-Until real Radeon testing is complete, demo recordings must describe all current results as mock.
+Mock remains the default application mode. A recording may describe the
+FastAPI-to-Radeon loopback result as experimentally verified, but must not
+claim the browser-to-cloud workflow passed until a verified tunnel run is
+completed.

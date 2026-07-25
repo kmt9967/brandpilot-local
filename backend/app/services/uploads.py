@@ -30,4 +30,4 @@ async def validate_and_store(file: UploadFile, directory: Path) -> dict:
     safe_name = f"{asset_id}.{ALLOWED_TYPES[file.content_type]}"
     async with aiofiles.open(directory / safe_name, "wb") as output:
         await output.write(data)
-    return {"asset_id": asset_id, "storage_name": safe_name, "content_type": file.content_type, "size_bytes": len(data), "width": width, "height": height, "url": f"/assets/{directory.parent.name}/assets/{safe_name}"}
+    return {"asset_id": asset_id, "storage_name": safe_name, "content_type": file.content_type, "size_bytes": len(data), "width": width, "height": height, "url": f"/projects/{directory.parent.name}/assets/{safe_name}"}

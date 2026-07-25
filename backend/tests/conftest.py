@@ -18,6 +18,8 @@ def client(tmp_path, monkeypatch):
     import app.api.routes as routes
     routes.store = store_module.store
     routes.STORAGE_ROOT = config.STORAGE_ROOT
+    import app.api.rocm as rocm_routes
+    rocm_routes.store = store_module.store
     from fastapi.testclient import TestClient
     from app.main import app
     yield TestClient(app)
