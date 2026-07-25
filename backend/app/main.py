@@ -1,13 +1,37 @@
 import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from app.api.routes import router
-from app.core.config import CORS_ORIGINS, STORAGE_ROOT
+from app.api.rocm import router as rocm_router
+from app.core.config import (
+    CORS_ORIGINS,
+    STORAGE_ROOT,
+    demo_auth_enabled,
+    validate_experimental_configuration,
+)
+from app.services.rocm_jobs import rocm_jobs
 
 logging.basicConfig(level=logging.INFO, format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","message":"%(message)s"}')
-app = FastAPI(title="BrandPilot Local API", version="0.1.0", description="Explicit mock-mode campaign workflow")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    validate_experimental_configuration()
+    yield
+    rocm_jobs.shutdown()
+
+
+app = FastAPI(
+    title="BrandPilot Local API",
+    version="0.2.0",
+    description="Mock workflow with an opt-in experimental AMD Radeon ROCm path",
+    docs_url=None if demo_auth_enabled() else "/docs",
+    redoc_url=None if demo_auth_enabled() else "/redoc",
+    openapi_url=None if demo_auth_enabled() else "/openapi.json",
+    lifespan=lifespan,
+)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "OPTIONS"], allow_headers=["*"])
 STORAGE_ROOT.mkdir(parents=True, exist_ok=True)
-app.mount("/assets", StaticFiles(directory=STORAGE_ROOT / "projects"), name="assets")
 app.include_router(router)
+app.include_router(rocm_router)

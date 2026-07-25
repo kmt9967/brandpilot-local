@@ -1,0 +1,13 @@
+# BrandPilot frontend
+
+Next.js interface for the default mock campaign flow and the explicit
+experimental Radeon workflow.
+
+The Radeon connection panel accepts a temporary backend URL and access code at
+runtime. Both remain only in `sessionStorage`; neither is compiled into the
+bundle. A successful authenticated status check is required before real mode
+can submit one selected style and format. The results view polls genuine job
+states, displays diffusion steps only when reported, retrieves protected output
+with the bearer header, shows measured metadata, and persists human review.
+
+Run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`.
