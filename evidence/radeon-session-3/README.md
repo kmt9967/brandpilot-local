@@ -17,6 +17,6 @@ Radeon tunnel retry.
   are excluded.
 
 Private session material belongs only in
-`F:\Hackathon\private-radeon-session-3`, outside Git. Sanitized screenshots go
+a private directory outside Git. Sanitized screenshots go
 in `screenshots/`; any verified, rights-safe generated output goes in
 `outputs/` only after direct authenticated retrieval and secret review.

@@ -39,6 +39,7 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 generated-assets/
+submission/presentation-render/
 outputs/
 .cache/huggingface/
 evidence/radeon-session-1/cloud-download/
