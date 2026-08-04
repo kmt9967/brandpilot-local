@@ -7,6 +7,7 @@ import {canSubmitExperimental,loadRuntimeConnection,remoteApi} from "@/lib/exper
 import type {ProjectConfig,SystemInfo} from "@/lib/types";
 import {Icon} from "@/components/icons";
 import {Button,FormField,FormSection,Surface} from "@/components/primitives";
+import {DraggableCampaignSummary} from "@/components/draggable-campaign-summary";
 import {
   BrandColorPicker,
   CreativeStyleSelector,
@@ -104,7 +105,7 @@ export default function Studio(){
         <Surface className="generation-bar"><div><p className="eyebrow">Ready when you are</p><h2>{mode==="mock"?"Create four mock concepts":"Start one Radeon job"}</h2><p>{mode==="mock"?"No GPU is used. Every result is clearly labeled as a mock concept.":"Requires a verified temporary runtime and may take several minutes."}</p></div><div className="generation-actions"><Button className="button-large" variant="primary" disabled={busy||(mode==="rocm"&&!remoteInfo)} loading={busy}>{busy?"Preparing campaign":mode==="mock"?"Generate mock campaign":"Start Radeon job"}<Icon name="arrow"/></Button><Button type="button" variant="ghost" className="reset-workspace-button" aria-label="Reset campaign workspace" disabled={busy} onClick={reset}>Reset workspace</Button></div>{busy&&<LoadingState label={mode==="rocm"?"Creating project, uploading the asset, and queuing one measured GPU job…":"Creating the project and four mock concepts…"}/>}</Surface>
       </form>
       <aside className="studio-sidebar" aria-label="Workspace status"><div className="studio-sidebar-stack">
-        <Surface className="dashboard-card campaign-summary"><header className="panel-header"><span className="panel-icon"><Icon name="palette"/></span><div><p className="eyebrow">Live brief</p><h2>Campaign summary</h2></div><StatusBadge tone={mode==="mock"?"good":"wait"}>{mode}</StatusBadge></header><dl className="summary-list"><div><dt>Product</dt><dd>{form.product_name||"Not named"}</dd></div><div><dt>Style</dt><dd>{form.creative_styles[0]||"Not selected"}</dd></div><div><dt>Formats</dt><dd>{form.output_formats.length}</dd></div><div><dt>Asset</dt><dd>{file?"Ready":"Required"}</dd></div></dl></Surface>
+        <DraggableCampaignSummary mode={mode} productName={form.product_name} styleName={form.creative_styles[0]||""} formatCount={form.output_formats.length} assetReady={!!file}/>
         <RadeonConnectionPanel onStatus={handleRemoteStatus}/>
         <Surface className="dashboard-card"><header className="panel-header"><span className="panel-icon"><Icon name="layers"/></span><div><p className="eyebrow">Workspace</p><h2>Progress</h2></div></header><WorkflowProgress asset={!!file} generated={false}/></Surface>
         <SystemStatusPanel remoteInfo={remoteInfo}/>
