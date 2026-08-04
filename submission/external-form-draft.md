@@ -8,13 +8,13 @@ AMD repository. These values are ready if an official form is later announced.
 | Field | Prepared value |
 |---|---|
 | Project title | BrandPilot Local |
-| Team name | **Private registered value still needs confirmation; do not guess** |
+| Team name | No team name was entered; official participant-name fallback: Talal Khawaja |
 | Track | Track 1 - Multimodal AI / Development of Multimodal Content Creation Tools |
 | Team members | Talal Khawaja; Aqeela Urooj |
 | Short description | An AMD Radeon-powered creative studio prototype that converts product images and campaign briefs into reviewable, platform-ready marketing concepts. |
 | Repository | https://github.com/kmt9967/brandpilot-local |
-| Official fork/PR | Add after the official submission PR is created |
-| Demo video | Add after user records/uploads the 3-5 minute demo |
+| Official fork/PR | [AMD submission PR #80](https://github.com/AMD-DEV-CONTEST/Radeon-hackathon-2026-07/pull/80) — `Track 1, Talal Khawaja, BrandPilot Local` |
+| Demo video | Pending final recording and upload |
 | Project Profile | `submission/BrandPilot-Local-Project-Profile.pdf` |
 | Presentation | `submission/BrandPilot-Local-Presentation.pptx` and PDF export |
 | Live URL | Not required / local-first prototype |
@@ -56,3 +56,15 @@ commercial model clearance is claimed.
 Personal contact fields must be completed only in the private official form and
 must never be copied into this repository. Do not click any final Submit action
 without explicit user approval.
+
+## Final submission status
+
+- No registered team-name value was found; the official participant-name
+  fallback is used in the pull-request title.
+- Talal Khawaja's AMD AI Developer Program membership is privately confirmed.
+- Aqeela Urooj's hackathon registration and AMD AI Developer Program membership
+  are privately confirmed.
+- Official AMD submission PR #80 is open and ready for review; it has not been
+  merged by the team.
+- Remaining user action: record and upload the recommended 3–5 minute demo,
+  then add its final URL before the deadline.
