@@ -45,5 +45,5 @@ test("Campaign Summary values still read live Studio state",()=>{
   assert.match(studio,/form\.product_name\|\|"Not named"/);
   assert.match(studio,/form\.creative_styles\[0\]\|\|"Not selected"/);
   assert.match(studio,/form\.output_formats\.length/);
-  assert.match(studio,/file\?"Ready":"Required"/);
+  assert.match(studio,/file\?"Ready":assetRestoreState==="reselect"\?"Reselect required":"Required"/);
 });
