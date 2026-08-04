@@ -15,14 +15,13 @@ BrandPilot Local is a production-minded foundation for the **AMD AI DevMaster Ha
 | ROCm/PyTorch device detection | Verified |
 | Real visual generation | Verified in a controlled Radeon Cloud smoke test |
 | Web application real-inference integration | Implemented; real loopback cloud path verified |
-| Browser-to-cloud real-inference E2E | Incomplete; Session 2c blocked by official tunnel DNS |
+| Browser-to-cloud real-inference E2E | Incomplete; final Session 3 retry blocked by official tunnel DNS |
 | IP-Adapter product preservation | Not yet validated |
 
-> **Temporary hold:** Do not launch another Radeon Cloud browser-E2E session
-> until AMD support confirms the DNS issue is resolved, assigns a working
-> replacement hostname, provides an approved alternative, updates the official
-> tunnel documentation, or a non-billable official diagnostic confirms public
-> DNS provisioning. See
+> **Final retry complete:** Do not launch another paid Radeon Cloud browser-E2E
+> session for this submission. Session 3 reproduced the official public DNS
+> failure under a five-minute gate and activated the honest fallback submission
+> plan. See
 > [docs/radeon-tunnel-dns-support.md](docs/radeon-tunnel-dns-support.md).
 
 The verified runs used AMD Radeon GPUs, PyTorch/HIP, and SDXL image-to-image
@@ -33,11 +32,16 @@ complete a browser-rendered generation. Session 2c successfully restored the
 exact non-Torch runtime, started the authenticated loopback API, and activated
 official `rc-tunnel 0.3.0`; the assigned public hostname did not resolve from
 Chrome or Windows, so authentication, CORS, and generation were not reachable
-through that session's public edge. See
+through that session's public edge. The final bounded Session 3 retry on
+2026-08-03 reproduced that DNS failure before model loading, stopped all
+services, destroyed its single instance, and activated the fallback submission
+plan. See
 [docs/radeon-session-1-results.md](docs/radeon-session-1-results.md) and the
 session 2 [results](docs/radeon-session-2-results.md) and sanitized
 [evidence](evidence/radeon-session-2/), plus the Session 2c
-[results](docs/radeon-session-2c-results.md). This is not a production readiness or
+[results](docs/radeon-session-2c-results.md), plus Session 3
+[results](docs/radeon-session-3-results.md) and sanitized
+[evidence](evidence/radeon-session-3/). This is not a production readiness or
 commercial-license-clearance claim.
 
 ## Why it exists
@@ -121,8 +125,9 @@ Accepted uploads: PNG, JPEG, and WebP, up to 10 MB by default. Original filename
 
 The validated pipeline uses PyTorch with ROCm to expose Radeon devices through
 its `torch.cuda` API. Standalone and authenticated FastAPI SDXL image-to-image
-runs completed on Radeon Cloud. Official browser transport is verified; full
-browser generation, product preservation, output quality thresholds,
+runs completed on Radeon Cloud. Official tunnel installation and activation
+are verified, while Session 3 confirmed the assigned public edge still lacked
+DNS. Full browser generation, product preservation, output quality thresholds,
 repeatability, and optimization remain open work.
 
 Generated media must stay disclosed, use rights-cleared source assets, avoid misleading product or safety claims, and pass human review. See [docs/responsible-ai.md](docs/responsible-ai.md) and [docs/data-handling.md](docs/data-handling.md).
