@@ -4,6 +4,7 @@ import {useEffect,useId,useMemo,useRef,useState} from "react";
 import Image from "next/image";
 import type {CampaignResult,SystemInfo} from "@/lib/types";
 import {api} from "@/lib/api";
+import {updateChoiceSelection} from "@/lib/selection";
 import {
   clearRuntimeConnection,
   type ConnectionDiagnosticStage,
@@ -67,12 +68,16 @@ export function BrandColorPicker({colors,setColors}:{colors:string[];setColors:(
 
 type ChoiceItem={title:string;description:string;icon:IconName;hint?:string;frame?:string};
 
+export function AspectRatioPreview({frame="frame-square",label}:{frame?:string;label:string}){
+  return <span className={cx("aspect-preview",frame)} aria-label={`${label} aspect ratio preview`} role="img"><span className="aspect-preview-safe"><span/><span/><span/></span></span>;
+}
+
 function SelectableTile({item,legend,checked,single,onChange}:{item:ChoiceItem;legend:string;checked:boolean;single:boolean;onChange:()=>void}){
-  return <label className="selectable-tile"><input className="sr-only" type={single?"radio":"checkbox"} name={single?legend:undefined} checked={checked} onChange={onChange}/><span className="tile-icon"><Icon name={item.icon}/></span><span className="tile-copy"><strong>{item.title}</strong><small>{item.description}</small>{item.hint&&<em>{item.hint}</em>}</span>{item.frame&&<span className={cx("format-frame",item.frame)} aria-hidden="true"/>}<span className="tile-check" aria-hidden="true"><Icon name="check"/></span></label>;
+  return <label className="selectable-tile"><input className="sr-only" type={single?"radio":"checkbox"} name={single?legend:undefined} checked={checked} onChange={onChange}/><span className="tile-icon"><Icon name={item.icon}/></span><span className="tile-copy"><strong>{item.title}</strong><small>{item.description}</small>{item.hint&&<em>{item.hint}</em>}</span>{item.frame&&<AspectRatioPreview frame={item.frame} label={item.title}/>}<span className="tile-check" aria-hidden="true"><Icon name="check"/></span></label>;
 }
 
 export function ChoiceGroup({legend,description,items,value,setValue,single=false,className=""}:{legend:string;description?:string;items:ChoiceItem[];value:string[];setValue:(value:string[])=>void;single?:boolean;className?:string}){
-  return <fieldset className="choice-fieldset"><legend>{legend}</legend>{description&&<p>{description}</p>}<div className={cx("selection-grid",className)}>{items.map(item=><SelectableTile key={item.title} item={item} legend={legend} checked={value.includes(item.title)} single={single} onChange={()=>setValue(single?[item.title]:value.includes(item.title)?value.filter(current=>current!==item.title):[...value,item.title])}/>)}</div></fieldset>;
+  return <fieldset className="choice-fieldset"><legend>{legend}</legend>{description&&<p>{description}</p>}<div className={cx("selection-grid",className)}>{items.map(item=><SelectableTile key={item.title} item={item} legend={legend} checked={value.includes(item.title)} single={single} onChange={()=>setValue(updateChoiceSelection(value,item.title,single))}/>)}</div></fieldset>;
 }
 
 const styles:ChoiceItem[]=[
@@ -88,8 +93,8 @@ const formats:ChoiceItem[]=[
   {title:"Landscape Advertisement",description:"Wide campaign placement.",hint:"1.91:1 · 1200 × 628",icon:"frame",frame:"frame-landscape"},
 ];
 
-export function CreativeStyleSelector({value,setValue,single=false}:{value:string[];setValue:(value:string[])=>void;single?:boolean}){
-  return <ChoiceGroup legend="Creative styles" description={single?"Choose the one direction for this experimental run.":"Select one or more directions for the mock concept set."} items={styles} value={value} setValue={setValue} single={single}/>;
+export function CreativeStyleSelector({value,setValue}:{value:string[];setValue:(value:string[])=>void}){
+  return <ChoiceGroup legend="Creative style" description="Choose one visual direction. Selecting another replaces the current choice." items={styles} value={value} setValue={setValue} single/>;
 }
 
 export function OutputFormatSelector({value,setValue,single=false}:{value:string[];setValue:(value:string[])=>void;single?:boolean}){
