@@ -59,7 +59,7 @@ the exact model/revision, and lazy unloaded state.
 The platform installer and identity prerequisites must exist without being
 manufactured. Use `rc-tunnel 0.3.0` to expose only port 8000. Store the full
 temporary hostname, token, raw diagnostics, and private logs only under
-`F:\Hackathon\private-radeon-session-3`.
+a private directory outside the repository.
 
 ## Five-minute DNS gate
 
