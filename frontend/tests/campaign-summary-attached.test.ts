@@ -42,8 +42,8 @@ test("right rail is a static flex stack with responsive single-column layout",()
 
 test("Campaign Summary values still read live Studio state",()=>{
   const studio=read("../app/studio/page.tsx");
-  assert.match(studio,/form\.product_name\|\|"Not named"/);
-  assert.match(studio,/form\.creative_styles\[0\]\|\|"Not selected"/);
-  assert.match(studio,/form\.output_formats\.length/);
-  assert.match(studio,/file\?"Ready":"Required"/);
+  assert.match(studio,/draftHydrated\?form\.product_name\|\|"Not named"/);
+  assert.match(studio,/draftHydrated\?form\.creative_styles\[0\]\|\|"Not selected"/);
+  assert.match(studio,/draftHydrated\?form\.output_formats\.length/);
+  assert.match(studio,/file\?"Ready":assetRestoreState==="loading"\?"Restoring…":assetRestoreState==="reselect"\?"Reselect required":"Required"/);
 });

@@ -6,9 +6,9 @@ import {updateChoiceSelection} from "../lib/selection.ts";
 const read=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
 
 test("Studio starts with exactly one creative style",()=>{
-  const studio=read("../app/studio/page.tsx");
-  assert.match(studio,/creative_styles:\["Luxury"\]/);
-  assert.doesNotMatch(studio,/creative_styles:\["Luxury","Minimal Studio"/);
+  const draft=read("../lib/studio-draft.ts");
+  assert.match(draft,/creative_styles:\["Luxury"\]/);
+  assert.doesNotMatch(draft,/creative_styles:\["Luxury","Minimal Studio"/);
 });
 
 test("changing creative style deselects the previous style",()=>{
