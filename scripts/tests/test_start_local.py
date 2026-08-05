@@ -14,5 +14,6 @@ def test_windows_start_script_is_safe_and_explicit():
     assert '"Health: http://localhost:8000/health"' in script
     assert "Stop-SpawnedProcessTree $process" in script
     assert 'Win32_Process -Filter "ParentProcessId=$($Process.Id)"' in script
+    assert '& $backendPython -c "import fastapi, uvicorn"' in script
     assert '-ArgumentList "install"' not in script
     assert '"-m", "pip", "install"' not in script

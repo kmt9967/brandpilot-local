@@ -44,8 +44,14 @@ if (-not $npm) {
     throw "npm.cmd was not found. Install Node.js 20 or newer and try again."
 }
 
-$dependencyCheck = Start-Process -FilePath $backendPython -ArgumentList "-c", "import fastapi, uvicorn" -WorkingDirectory $backendRoot -NoNewWindow -Wait -PassThru
-if ($dependencyCheck.ExitCode -ne 0) {
+Push-Location $backendRoot
+try {
+    & $backendPython -c "import fastapi, uvicorn"
+    $dependencyExitCode = $LASTEXITCODE
+} finally {
+    Pop-Location
+}
+if ($dependencyExitCode -ne 0) {
     throw "Backend dependencies are incomplete. Activate backend\.venv and install requirements.txt."
 }
 if ($Production -and -not (Test-Path -LiteralPath (Join-Path $frontendRoot ".next\BUILD_ID") -PathType Leaf)) {
