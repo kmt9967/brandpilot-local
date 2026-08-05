@@ -62,7 +62,7 @@ test("IndexedDB restores the draft file and failure requires reselection",()=>{
   assert.match(studio,/loadDraftAsset\(\)/);
   assert.match(studio,/saveDraftAsset\(next\)/);
   assert.match(studio,/clearDraftAsset\(\)/);
-  assert.match(studio,/setAssetRestoreState\("reselect"\)/);
+  assert.match(studio,/setAssetRestoreState\(assetFailed\?"reselect":restoredAsset\?"ready":"empty"\)/);
   assert.match(studio,/assetRestoreState==="reselect"\?"Reselect required":"Required"/);
 });
 

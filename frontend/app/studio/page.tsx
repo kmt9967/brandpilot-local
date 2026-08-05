@@ -1,10 +1,11 @@
 "use client";
 
-import {type FormEvent,useCallback,useEffect,useState} from "react";
+import {type FormEvent,useCallback,useEffect,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import {api} from "@/lib/api";
 import {canSubmitExperimental,loadRuntimeConnection,remoteApi} from "@/lib/experimental";
-import {clearDraftAsset,loadDraftAsset,saveDraftAsset} from "@/lib/local-asset-store";
+import {clearDraftAsset,DRAFT_ASSET_WORKSPACE,loadDraftAsset,saveDraftAsset} from "@/lib/local-asset-store";
+import {clearStudioDraft,createDefaultStudioForm,createStudioDraft,loadStudioDraft,saveStudioDraft,type StudioMode} from "@/lib/studio-draft";
 import type {ProjectConfig,SystemInfo} from "@/lib/types";
 import {Icon} from "@/components/icons";
 import {Button,FormField,FormSection,Surface} from "@/components/primitives";
@@ -23,26 +24,17 @@ import {
   WorkflowProgress,
 } from "@/components/ui";
 
-const initial:ProjectConfig={
-  product_name:"",
-  product_category:"",
-  campaign_goal:"",
-  target_audience:"",
-  key_benefits:"",
-  brand_tone:"",
-  brand_colors:["#e52f3c","#111318"],
-  negative_instructions:"",
-  creative_styles:["Luxury"],
-  output_formats:["Instagram Square"],
-};
-
 const obsoleteCampaignSummaryPositionKey="brandpilotCampaignSummaryPosition";
 
 export default function Studio(){
   const router=useRouter();
-  const [form,setForm]=useState(initial);
+  const [form,setForm]=useState<ProjectConfig>(createDefaultStudioForm);
   const [file,setFile]=useState<File|null>(null);
-  const [mode,setMode]=useState<"mock"|"rocm">("mock");
+  const [mode,setMode]=useState<StudioMode>("mock");
+  const [currentProjectId,setCurrentProjectId]=useState<string|null>(null);
+  const [currentProjectMode,setCurrentProjectMode]=useState<StudioMode|null>(null);
+  const [draftHydrated,setDraftHydrated]=useState(false);
+  const skipNextDraftSave=useRef(false);
   const [remoteInfo,setRemoteInfo]=useState<SystemInfo|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -51,9 +43,31 @@ export default function Studio(){
   useEffect(()=>{
     sessionStorage.removeItem(obsoleteCampaignSummaryPositionKey);
     let active=true;
-    loadDraftAsset().then(restored=>{if(!active)return;setFile(restored);setAssetRestoreState(restored?"ready":"empty")}).catch(()=>{if(active){setFile(null);setAssetRestoreState("reselect");setAssetNotice("Image must be selected again.")}});
+    Promise.resolve().then(async()=>{
+      const restoredDraft=loadStudioDraft();
+      let restoredAsset:File|null=null;
+      let assetFailed=false;
+      try{restoredAsset=await loadDraftAsset()}catch{assetFailed=true}
+      if(!active)return;
+      if(restoredDraft){
+        setForm(restoredDraft.form);
+        setMode(restoredDraft.mode);
+        setCurrentProjectId(restoredDraft.currentProjectId);
+        setCurrentProjectMode(restoredDraft.currentProjectMode);
+      }
+      setFile(restoredAsset);
+      setAssetRestoreState(assetFailed?"reselect":restoredAsset?"ready":"empty");
+      if(assetFailed)setAssetNotice("Image must be selected again.");
+      setDraftHydrated(true);
+    });
     return()=>{active=false};
   },[]);
+  useEffect(()=>{
+    if(!draftHydrated)return;
+    if(skipNextDraftSave.current){skipNextDraftSave.current=false;return}
+    const timer=setTimeout(()=>saveStudioDraft(createStudioDraft({form,mode,currentProjectId,currentProjectMode,assetWorkspaceId:file?DRAFT_ASSET_WORKSPACE:null})),150);
+    return()=>clearTimeout(timer);
+  },[currentProjectId,currentProjectMode,draftHydrated,file,form,mode]);
   const set=(key:keyof ProjectConfig,value:string|string[])=>setForm(current=>({...current,[key]:value}));
   const handleRemoteStatus=useCallback((status:SystemInfo|null)=>setRemoteInfo(status),[]);
   const handleFile=useCallback((next:File|null)=>{
@@ -62,12 +76,24 @@ export default function Studio(){
     setAssetRestoreState("ready");
     void saveDraftAsset(next).catch(()=>setAssetNotice("The image is ready now but must be selected again after refresh."));
   },[]);
-  const selectMode=(next:"mock"|"rocm")=>{
+  const selectMode=(next:StudioMode)=>{
     setMode(next);
     setError("");
     if(next==="rocm")setForm(current=>({...current,output_formats:[current.output_formats[0]||"Instagram Square"]}));
   };
-  const reset=()=>{setForm(initial);handleFile(null);setError("");setMode("mock")};
+  const reset=()=>{
+    skipNextDraftSave.current=true;
+    clearStudioDraft();
+    sessionStorage.removeItem("brandpilotProject");
+    sessionStorage.removeItem("brandpilotProjectMode");
+    sessionStorage.removeItem("brandpilotRocmJob");
+    setCurrentProjectId(null);setCurrentProjectMode(null);
+    setForm(createDefaultStudioForm());handleFile(null);setError("");setMode("mock");
+  };
+  const persistProjectReference=(projectId:string,projectMode:StudioMode)=>{
+    setCurrentProjectId(projectId);setCurrentProjectMode(projectMode);
+    saveStudioDraft(createStudioDraft({form,mode:projectMode,currentProjectId:projectId,currentProjectMode:projectMode,assetWorkspaceId:file?DRAFT_ASSET_WORKSPACE:null}));
+  };
   const submit=async(event:FormEvent)=>{
     event.preventDefault();
     if(busy)return;
@@ -81,6 +107,7 @@ export default function Studio(){
         const project=await api.create(form);
         await api.upload(project.project_id,file);
         await api.generate(project.project_id);
+        persistProjectReference(project.project_id,"mock");
         sessionStorage.setItem("brandpilotProject",project.project_id);
         sessionStorage.setItem("brandpilotProjectMode","mock");
         sessionStorage.removeItem("brandpilotRocmJob");
@@ -91,6 +118,7 @@ export default function Studio(){
       const project=await remoteApi.create(form);
       await remoteApi.upload(project.project_id,file);
       const job=await remoteApi.generate(project.project_id,form.creative_styles[0],form.output_formats[0]);
+      persistProjectReference(project.project_id,"rocm");
       sessionStorage.setItem("brandpilotProject",project.project_id);
       sessionStorage.setItem("brandpilotProjectMode","rocm");
       sessionStorage.setItem("brandpilotRocmJob",job.job_id);
@@ -109,7 +137,7 @@ export default function Studio(){
       <div className="pagehead-orbit" aria-hidden="true"><span/><span/><Icon name="sparkles"/></div>
     </header>
     <div className="container studio-layout">
-      <form className="studio-canvas" onSubmit={submit}>
+      <form className="studio-canvas" onSubmit={submit} aria-busy={!draftHydrated}>
         <Surface className="mode-surface"><div className="mode-surface-copy"><p className="eyebrow">Choose the engine</p><h2>Start with an honest mode.</h2><p>Mock is always available. Radeon appears only through a temporary authenticated connection.</p></div><SegmentedModeControl mode={mode} onChange={selectMode}/>{mode==="rocm"&&<p className="disclosure disclosure-warning"><Icon name="shield"/><span>Experimental only: one GPU job, no CPU fallback, no mock fallback, and no product-preservation guarantee.</span></p>}</Surface>
         {error&&<ErrorAlert message={error}/>}
         <FormSection number="01" title="Product asset" description="Add the rights-cleared image that anchors the campaign."><UploadDropzone file={file} onFile={handleFile} restoreState={assetRestoreState} notice={assetNotice}/></FormSection>
@@ -121,7 +149,7 @@ export default function Studio(){
         <Surface className="generation-bar"><div><p className="eyebrow">Ready when you are</p><h2>{mode==="mock"?"Create four mock concepts":"Start one Radeon job"}</h2><p>{mode==="mock"?"No GPU is used. Every result is clearly labeled as a mock concept.":"Requires a verified temporary runtime and may take several minutes."}</p></div><div className="generation-actions"><Button className="button-large" variant="primary" disabled={busy||!file||(mode==="rocm"&&!remoteInfo)} loading={busy}>{busy?"Preparing campaign":mode==="mock"?"Generate mock campaign":"Start Radeon job"}<Icon name="arrow"/></Button><Button type="button" variant="ghost" className="reset-workspace-button" aria-label="Reset campaign workspace" disabled={busy} onClick={reset}>Reset workspace</Button></div>{busy&&<LoadingState label={mode==="rocm"?"Creating project, uploading the asset, and queuing one measured GPU job…":"Creating the project and four mock concepts…"}/>}</Surface>
       </form>
       <aside className="studio-sidebar" aria-label="Workspace status"><div className="studio-sidebar-stack">
-        <Surface className="dashboard-card campaign-summary"><header className="panel-header"><span className="panel-icon"><Icon name="palette"/></span><div><p className="eyebrow">Live brief</p><h2>Campaign summary</h2></div><StatusBadge tone={mode==="mock"?"good":"wait"}>{mode}</StatusBadge></header><dl className="summary-list"><div><dt>Product</dt><dd>{form.product_name||"Not named"}</dd></div><div><dt>Style</dt><dd>{form.creative_styles[0]||"Not selected"}</dd></div><div><dt>Formats</dt><dd>{form.output_formats.length}</dd></div><div><dt>Asset</dt><dd>{file?"Ready":assetRestoreState==="reselect"?"Reselect required":"Required"}</dd></div></dl></Surface>
+        <Surface className="dashboard-card campaign-summary" aria-busy={!draftHydrated}><header className="panel-header"><span className="panel-icon"><Icon name="palette"/></span><div><p className="eyebrow">Live brief</p><h2>Campaign summary</h2></div><StatusBadge tone={mode==="mock"?"good":"wait"}>{draftHydrated?mode:"loading"}</StatusBadge></header><dl className="summary-list"><div><dt>Product</dt><dd>{draftHydrated?form.product_name||"Not named":"Restoring draft…"}</dd></div><div><dt>Style</dt><dd>{draftHydrated?form.creative_styles[0]||"Not selected":"Restoring…"}</dd></div><div><dt>Formats</dt><dd>{draftHydrated?form.output_formats.length:"—"}</dd></div><div><dt>Asset</dt><dd>{file?"Ready":assetRestoreState==="loading"?"Restoring…":assetRestoreState==="reselect"?"Reselect required":"Required"}</dd></div></dl></Surface>
         <RadeonConnectionPanel onStatus={handleRemoteStatus}/>
         <Surface className="dashboard-card"><header className="panel-header"><span className="panel-icon"><Icon name="layers"/></span><div><p className="eyebrow">Workspace</p><h2>Progress</h2></div></header><WorkflowProgress asset={!!file} generated={false}/></Surface>
         <SystemStatusPanel remoteInfo={remoteInfo}/>
