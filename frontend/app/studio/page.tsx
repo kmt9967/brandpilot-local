@@ -1,6 +1,6 @@
 "use client";
 
-import {type FormEvent,useCallback,useState} from "react";
+import {type FormEvent,useCallback,useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import {api} from "@/lib/api";
 import {canSubmitExperimental,loadRuntimeConnection,remoteApi} from "@/lib/experimental";
@@ -35,6 +35,8 @@ const initial:ProjectConfig={
   output_formats:["Instagram Square"],
 };
 
+const obsoleteCampaignSummaryPositionKey="brandpilotCampaignSummaryPosition";
+
 export default function Studio(){
   const router=useRouter();
   const [form,setForm]=useState(initial);
@@ -43,6 +45,7 @@ export default function Studio(){
   const [remoteInfo,setRemoteInfo]=useState<SystemInfo|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  useEffect(()=>{sessionStorage.removeItem(obsoleteCampaignSummaryPositionKey)},[]);
   const set=(key:keyof ProjectConfig,value:string|string[])=>setForm(current=>({...current,[key]:value}));
   const handleRemoteStatus=useCallback((status:SystemInfo|null)=>setRemoteInfo(status),[]);
   const selectMode=(next:"mock"|"rocm")=>{
