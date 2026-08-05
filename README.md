@@ -165,7 +165,7 @@ and health URLs. It never installs packages automatically.
 To run the services manually, start the backend from one PowerShell terminal:
 
 ```powershell
-cd F:\Hackathon\brandpilot-local\backend
+cd .\backend
 .\.venv\Scripts\Activate.ps1
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
@@ -173,7 +173,7 @@ python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 Then start the frontend from another terminal:
 
 ```powershell
-cd F:\Hackathon\brandpilot-local\frontend
+cd .\frontend
 npm run dev
 ```
 
